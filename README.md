@@ -1,56 +1,96 @@
-# Welcome to your Expo app 👋
+# Bricks Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicacion Expo para administrar colecciones de sets y minifiguras. Consume exclusivamente la API propia de Bricks; ninguna credencial de catalogo, precios, noticias o marketplaces se incluye en el cliente.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Expo 57, React Native 0.86 y TypeScript
+- Expo Router con navegación inferior propia: Inicio, Inventario, agregar,
+  Favoritos y Perfil
+- TanStack Query para estado remoto y Zustand para estado local
+- React Hook Form + Zod
+- SecureStore para access y refresh tokens
+- Expo Auth Session (Google) y Apple Authentication
+- FlashList, Expo Image, Image Picker y Web Browser
 
-   ```bash
-   npm install
-   ```
+## Requisitos
 
-2. Start the app
+- Node.js 24 (`nvm use`)
+- Xcode para iOS y Android Studio para Android
+- API Bricks en ejecucion
+- IDs OAuth de Google para cada plataforma
+- Bundle/package registrados para Sign in with Apple y Google
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Configuracion
 
 ```bash
-npm run reset-project
+nvm use
+npm install
+cp .env.example .env
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Variables:
 
-### Other setup steps
+```env
+EXPO_PUBLIC_API_URL=http://localhost:3333/api/v1
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Para un telefono fisico, `localhost` debe reemplazarse por una URL accesible desde el dispositivo. Los IDs OAuth deben coincidir con `com.marcodelgadom04.bricks`. Apple solo se muestra en iOS.
 
-## Learn more
+## Ejecucion
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm start
+npm run ios
+npm run android
+npm run web
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+El flujo OAuth nativo y SecureStore requieren un development build para una prueba equivalente a produccion. Expo Go no cubre todas las capacidades nativas.
 
-## Join the community
+## Funciones implementadas
 
-Join our community of developers creating universal apps.
+- Registro e inicio de sesion con Google y Apple
+- Persistencia segura, refresh automatico, cierre y revocacion de sesiones
+- Inicio con resumen real, ofertas, tendencias, lanzamientos y noticias
+- Busqueda local/remota paginada con historial, debounce y cancelacion
+- Entrada central para buscar el catálogo, leer UPC/EAN de una caja o tomar una
+  foto de una minifigura o set antes de agregarlo al inventario
+- Detalle de set o minifigura, valuaciones, historial, ofertas y fuentes
+- Inventario agrupado por producto y unidades fisicas independientes
+- Analisis de inversion frente a valor actual y distribuciones por tipo, condicion y tema
+- Condicion, caja, manual, precio, moneda, ubicacion, notas y fotos propias
+- Duplicado, edicion, eliminacion y exportacion de inventario
+- Favoritos para productos, ofertas y noticias
+- Perfil, preferencias, sesiones, privacidad y eliminacion definitiva
+- Preferencias de alertas para cambios de valor, ofertas, retiros y lanzamientos
+- Estados de carga, vacio, error, reintento, offline y datos desactualizados
+- Modo claro, oscuro y sistema con accesibilidad tactil y semantica
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Los proveedores sin credenciales no se sustituyen con datos falsos. La interfaz muestra estados vacios, fuente no disponible o enlaces externos seguros proporcionados por el backend.
+
+## Calidad
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npx expo-doctor
+npm audit --omit=dev
+npx expo export --platform web
+```
+
+## Builds
+
+`eas.json` incluye perfiles `development`, `preview` y `production`.
+
+```bash
+npx eas build --profile development --platform ios
+npx eas build --profile development --platform android
+npx eas build --profile production --platform all
+```
+
+Antes de publicar, reemplaza las URLs legales, confirma identificadores OAuth, configura universal/deep links que use tu entorno y verifica ambos flujos sociales en builds firmados.

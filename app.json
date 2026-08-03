@@ -1,23 +1,27 @@
 {
   "expo": {
-    "name": "bricks-frontend",
-    "slug": "bricks-frontend",
+    "name": "Lewis Bricks",
+    "slug": "bricks",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "bricksfrontend",
+    "scheme": "bricks",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.marcodelgadom04.bricks",
+      "usesAppleSignIn": true,
+      "appleTeamId": "WP7KZQFX62"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2563EB",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.marcodelgadom04.bricks"
     },
     "web": {
       "output": "static",
@@ -28,9 +32,19 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#F8FAFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      "expo-image",
+      "expo-web-browser",
+      "expo-apple-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite que Lewis Bricks use la cámara para identificar piezas, cajas y códigos de barras."
         }
       ]
     ],

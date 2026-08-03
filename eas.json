@@ -1,0 +1,22 @@
+{
+  "cli": { "version": ">= 16.0.0" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "node": "24.15.0"
+    },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "node": "24.15.0"
+    },
+    "production": {
+      "autoIncrement": true,
+      "environment": "production",
+      "node": "24.15.0"
+    }
+  },
+  "submit": { "production": {} }
+}
