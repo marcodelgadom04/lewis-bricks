@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect x="230" y="366" width="564" height="350" rx="62" fill="#F6F3EA"/>
-  <rect x="230" y="366" width="564" height="108" rx="62" fill="#D8A441"/>
-  <rect x="280" y="310" width="108" height="82" rx="32" fill="#F6F3EA"/>
-  <rect x="458" y="310" width="108" height="82" rx="32" fill="#F6F3EA"/>
-  <rect x="636" y="310" width="108" height="82" rx="32" fill="#F6F3EA"/>
-  <path d="M230 474h564" stroke="#354330" stroke-width="24"/>
-  <path d="M364 474v242M512 474v242M660 474v242" stroke="#52634A" stroke-width="19"/>
-  <rect x="264" y="516" width="66" height="66" rx="16" fill="#819276"/>
-  <rect x="404" y="516" width="66" height="66" rx="16" fill="#D8A441"/>
-  <rect x="554" y="516" width="66" height="66" rx="16" fill="#819276"/>
-  <rect x="704" y="516" width="66" height="66" rx="16" fill="#D8A441"/>
-  <rect x="264" y="618" width="66" height="66" rx="16" fill="#D8A441"/>
-  <rect x="404" y="618" width="66" height="66" rx="16" fill="#819276"/>
-  <rect x="554" y="618" width="66" height="66" rx="16" fill="#D8A441"/>
-  <rect x="704" y="618" width="66" height="66" rx="16" fill="#819276"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="564" height="350" x="230" y="366" fill="#F6F3EA" rx="62"/><rect width="564" height="108" x="230" y="366" fill="#D8A441" rx="62"/><rect width="108" height="82" x="280" y="310" fill="#F6F3EA" rx="32"/><rect width="108" height="82" x="458" y="310" fill="#F6F3EA" rx="32"/><rect width="108" height="82" x="636" y="310" fill="#F6F3EA" rx="32"/><path stroke="#354330" stroke-width="24" d="M230 474h564"/><path stroke="#52634A" stroke-width="19" d="M364 474v242M512 474v242M660 474v242"/><rect width="66" height="66" x="264" y="516" fill="#819276" rx="16"/><rect width="66" height="66" x="404" y="516" fill="#D8A441" rx="16"/><rect width="66" height="66" x="554" y="516" fill="#819276" rx="16"/><rect width="66" height="66" x="704" y="516" fill="#D8A441" rx="16"/><rect width="66" height="66" x="264" y="618" fill="#D8A441" rx="16"/><rect width="66" height="66" x="404" y="618" fill="#819276" rx="16"/><rect width="66" height="66" x="554" y="618" fill="#D8A441" rx="16"/><rect width="66" height="66" x="704" y="618" fill="#819276" rx="16"/></svg>
