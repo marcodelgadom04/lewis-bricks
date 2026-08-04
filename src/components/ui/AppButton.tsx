@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { AppText } from "./AppText";
 import { radius, spacing } from "@/theme/tokens";
@@ -53,16 +53,12 @@ export function AppButton({
         },
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={color} />
-      ) : (
-        <>
-          {icon ? <Ionicons name={icon} color={color} size={18} /> : null}
-          <AppText variant="label" style={{ color }}>
-            {title}
-          </AppText>
-        </>
-      )}
+      <>
+        {icon ? <Ionicons name={icon} color={color} size={18} /> : null}
+        <AppText variant="label" style={{ color, opacity: loading ? 0.72 : 1 }}>
+          {title}
+        </AppText>
+      </>
     </Pressable>
   );
 }

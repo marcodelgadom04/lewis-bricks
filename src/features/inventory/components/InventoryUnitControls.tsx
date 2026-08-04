@@ -22,7 +22,7 @@ const conditions: [InventoryCondition, string][] = [
   ["NEW_OPEN_BOX", "Nueva abierta"],
   ["USED_COMPLETE", "Usada completa"],
   ["USED_INCOMPLETE", "Usada incompleta"],
-  ["DAMAGED", "Danada"],
+  ["DAMAGED", "Dañada"],
   ["UNKNOWN", "Sin definir"],
 ];
 
@@ -31,7 +31,7 @@ const boxConditions: [BoxConditionValue, string][] = [
   ["MINT", "Excelente"],
   ["GOOD", "Buena"],
   ["FAIR", "Regular"],
-  ["DAMAGED", "Danada"],
+  ["DAMAGED", "Dañada"],
   ["UNKNOWN", "Sin definir"],
 ];
 
@@ -45,7 +45,7 @@ export function ConditionPicker({
   const theme = useAppTheme();
   return (
     <View style={styles.field}>
-      <AppText variant="label">Condicion</AppText>
+      <AppText variant="label">Condición</AppText>
       <View style={styles.chips}>
         {conditions.map(([condition, label]) => (
           <Pressable
@@ -142,7 +142,7 @@ export function PhotoPicker({
     if (!permission.granted) {
       Alert.alert(
         "Permiso necesario",
-        "Permite el acceso a tus fotos para adjuntar imagenes propias.",
+        "Permite el acceso a tus fotos para adjuntar fotografías propias.",
       );
       return;
     }
@@ -173,9 +173,9 @@ export function PhotoPicker({
     <View style={styles.photos}>
       <View style={styles.photoHeader}>
         <View>
-          <AppText variant="label">Fotografias propias</AppText>
+          <AppText variant="label">Fotografías propias</AppText>
           <AppText variant="caption" style={{ color: theme.colors.muted }}>
-            {urls.length}/8 imagenes
+            Se almacenan privadas en tu cuenta y solo se adjuntan a esta unidad · {urls.length}/8 imágenes
           </AppText>
         </View>
         <AppButton
@@ -241,17 +241,9 @@ export function toInventoryUnitInput(
     purchaseDate: values.purchaseDate || undefined,
     purchaseStore: values.purchaseStore || undefined,
     purchaseUrl: values.purchaseUrl || undefined,
-    storageLocation: values.storageLocation || undefined,
     customName: values.customName || undefined,
     notes: values.notes || undefined,
     missingPiecesNotes: values.missingPiecesNotes || undefined,
-    valuationAdjustment: values.valuationAdjustment
-      ? Number(values.valuationAdjustment)
-      : undefined,
-    manualValue: values.manualValue ? Number(values.manualValue) : undefined,
-    manualValueCurrency: values.manualValue
-      ? values.manualValueCurrency.toUpperCase()
-      : undefined,
     customImageUrls: values.customImageUrls,
   };
 }

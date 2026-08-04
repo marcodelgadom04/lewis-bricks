@@ -17,6 +17,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { registerPassword } from "../services/auth-service";
+import { SocialAuthOptions } from "../components/SocialAuthOptions";
 
 export function RegisterScreen() {
   const theme = useAppTheme();
@@ -84,6 +85,8 @@ export function RegisterScreen() {
             quieras.
           </AppText>
         </View>
+        <SocialAuthOptions label="regístrate con" />
+        <AppText variant="caption" style={[styles.emailLabel, { color: theme.colors.muted }]}>O crea tu cuenta con correo</AppText>
         <FormField
           label="Nombre"
           value={firstName}
@@ -151,4 +154,5 @@ const styles = StyleSheet.create({
   form: { flex: 1, gap: spacing.md, justifyContent: "center" },
   copy: { alignItems: "center", gap: spacing.xs, marginBottom: spacing.sm },
   copyText: { textAlign: "center" },
+  emailLabel: { textAlign: "center", marginTop: spacing.xs },
 });

@@ -1,20 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppButton } from "@/components/ui/AppButton";
 import { AppScreen } from "@/components/ui/AppScreen";
 import { AppText } from "@/components/ui/AppText";
 import { radius, spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { useSocialAuth } from "../hooks/useSocialAuth";
+import { SocialAuthOptions } from "../components/SocialAuthOptions";
 
 const appIcon = require("../../../../assets/images/icon.png");
 
 export function WelcomeScreen() {
   const theme = useAppTheme();
-  const auth = useSocialAuth();
-
   return (
     <AppScreen scroll={false} contentStyle={styles.content}>
       <View style={styles.brand}>
@@ -43,30 +41,7 @@ export function WelcomeScreen() {
           icon="mail-outline"
           onPress={() => router.push("/(auth)/login")}
         />
-        <View style={styles.divider}>
-          <View style={[styles.line, { backgroundColor: theme.colors.line }]} />
-          <AppText variant="caption" style={{ color: theme.colors.muted }}>
-            o continua con
-          </AppText>
-          <View style={[styles.line, { backgroundColor: theme.colors.line }]} />
-        </View>
-        <AppButton
-          title="Google"
-          icon="logo-google"
-          onPress={() => void auth.google()}
-          loading={auth.loading === "google"}
-          disabled={!auth.googleReady}
-          variant="secondary"
-        />
-        {Platform.OS === "ios" ? (
-          <AppButton
-            title="Apple"
-            icon="logo-apple"
-            onPress={() => void auth.apple()}
-            loading={auth.loading === "apple"}
-            variant="secondary"
-          />
-        ) : null}
+        <SocialAuthOptions label="o continúa con" />
       </View>
 
       <Pressable
@@ -99,8 +74,6 @@ const styles = StyleSheet.create({
   copy: { alignItems: "center", gap: spacing.sm },
   centeredText: { textAlign: "center" },
   actions: { gap: spacing.sm, marginTop: spacing.xl },
-  divider: { alignItems: "center", flexDirection: "row", gap: spacing.sm },
-  line: { flex: 1, height: StyleSheet.hairlineWidth },
   registerLink: {
     alignItems: "center",
     alignSelf: "center",

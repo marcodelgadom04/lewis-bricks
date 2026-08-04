@@ -32,7 +32,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8FAFF",
+          "backgroundColor": "#2563EB",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -46,7 +46,8 @@
         {
           "cameraPermission": "Permite que Lewis Bricks use la cámara para identificar piezas, cajas y códigos de barras."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

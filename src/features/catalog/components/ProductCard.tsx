@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
+import { SkeletonBlock } from "@/components/ui/StateView";
 import type { Product } from "@/types/api";
 import { radius, spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
@@ -29,6 +30,7 @@ export function ProductCard({
         <View
           style={[
             styles.imageBox,
+            compact && styles.compactImageBox,
             { backgroundColor: theme.colors.primarySoft },
           ]}
         >
@@ -94,6 +96,26 @@ export function ProductCard({
     </Pressable>
   );
 }
+
+export function ProductCardSkeleton({ compact = false }: { compact?: boolean }) {
+  const theme = useAppTheme();
+  return (
+    <Card style={[styles.card, compact && styles.compact]} accessibilityRole="progressbar">
+      <View
+        style={[
+          styles.imageBox,
+          compact && styles.compactImageBox,
+          { backgroundColor: theme.colors.primarySoft },
+        ]}
+      />
+      <View style={styles.copy}>
+        <SkeletonBlock width="38%" height={11} />
+        <SkeletonBlock width="88%" height={16} />
+        <SkeletonBlock width="62%" height={12} />
+      </View>
+    </Card>
+  );
+}
 function trendLabel(reason: string) {
   return (
     (
@@ -107,8 +129,8 @@ function trendLabel(reason: string) {
   );
 }
 const styles = StyleSheet.create({
-  card: { width: 188, padding: spacing.sm, gap: spacing.sm },
-  compact: { width: "100%", flexDirection: "row" },
+  card: { width: 188, height: 260, padding: spacing.sm, gap: spacing.sm },
+  compact: { width: "100%", height: 112, flexDirection: "row", alignItems: "center" },
   imageBox: {
     height: 126,
     borderRadius: radius.md,
@@ -116,6 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  compactImageBox: { width: 92, height: 92, flexShrink: 0 },
   image: { width: "100%", height: "100%" },
-  copy: { flex: 1, gap: 3 },
+  copy: { flex: 1, minWidth: 0, gap: 3 },
 });

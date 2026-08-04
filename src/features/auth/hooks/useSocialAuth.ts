@@ -2,7 +2,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as SecureStore from "expo-secure-store";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Platform } from "react-native";
 import { router } from "expo-router";
 
@@ -86,7 +86,7 @@ export function useSocialAuth() {
       { scheme: "bricks" },
     );
 
-  const completeSocialLogin = async (result: SocialLoginResult) => {
+  const completeSocialLogin = useCallback(async (result: SocialLoginResult) => {
     if (result.type === "SESSION") {
       await setSession(result.session);
       router.replace("/(tabs)");
@@ -96,7 +96,7 @@ export function useSocialAuth() {
     if (!accepted) return;
     await setSession(await confirmAuthLink(result.linkToken));
     router.replace("/(tabs)");
-  };
+  }, [setSession]);
 
   useEffect(() => {
     const token =
@@ -111,10 +111,17 @@ export function useSocialAuth() {
         Alert.alert("No pudimos iniciar sesion", error.message),
       )
       .finally(() => setLoading(null));
-  }, [googleResponse, setSession]);
+  }, [completeSocialLogin, googleResponse]);
 
   const google = async () => {
-    if (!googleClientId || !googleRequest || loading) return;
+    if (!googleClientId || !googleRequest) {
+      Alert.alert(
+        "Google aún no está configurado",
+        "Esta compilación no tiene un cliente OAuth de Google para esta plataforma.",
+      );
+      return;
+    }
+    if (loading) return;
     setLoading("google");
     const result = await promptGoogle();
     if (result.type !== "success") setLoading(null);

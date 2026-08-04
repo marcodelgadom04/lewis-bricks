@@ -12,6 +12,6 @@ export type Product = {
   valuations?: Valuation[];
 };
 export type Valuation = { condition: 'NEW' | 'USED'; estimatedValue: string; lowValue?: string; highValue?: string; currency: string; source: string; confidence: string; method: string; retrievedAt: string; expiresAt: string };
-export type User = { id: string; displayName?: string; firstName?: string; lastName?: string; email: string; avatarUrl?: string; preferredCurrency: string; preferredLanguage: string; preferredValuationSources: string[]; notificationsEnabled: boolean; theme: 'LIGHT' | 'DARK' | 'SYSTEM'; role: 'USER' | 'ADMIN'; status: 'ACTIVE' | 'SUSPENDED' | 'DELETED'; createdAt?: string; identities: { provider: 'GOOGLE' | 'APPLE' | 'PASSWORD' }[] };
+export type User = { id: string; displayName?: string; firstName?: string; lastName?: string; email: string; avatarUrl?: string; preferredCurrency: string; preferredLanguage: string; preferredValuationSources: string[]; notificationsEnabled: boolean; isCollectionPublic: boolean; theme: 'LIGHT' | 'DARK' | 'SYSTEM'; role: 'USER' | 'ADMIN'; status: 'ACTIVE' | 'SUSPENDED' | 'DELETED'; createdAt?: string; identities: { provider: 'GOOGLE' | 'APPLE' | 'PASSWORD' }[] };
 export type Session = { user: User; tokens: { accessToken: string; refreshToken: string }; session?: { id: string } };
 export type Page<T> = { items: T[]; meta?: { page: number; pageSize: number; total: number }; source?: string | string[]; sources?: string[]; retrievedAt?: string; lastUpdatedAt?: string; isStale?: boolean; providersUnavailable?: string[] };

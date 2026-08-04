@@ -20,4 +20,10 @@ describe('inventory service', () => {
     expect(api).toHaveBeenNthCalledWith(1, '/inventory/units/u1', expect.objectContaining({ method: 'PATCH' }));
     expect(api).toHaveBeenNthCalledWith(2, '/inventory/units/u1', { method: 'DELETE' });
   });
+
+  it('solicita la valuacion en segundo plano despues de agregar una pieza', async () => {
+    (api as jest.Mock).mockResolvedValue({ refreshed: 2 });
+    await inventoryService.refreshValuation('product-1');
+    expect(api).toHaveBeenCalledWith('/products/product-1/valuation/refresh', { method: 'POST' });
+  });
 });

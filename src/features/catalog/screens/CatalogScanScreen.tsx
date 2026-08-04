@@ -1,15 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
 import { AppText } from "@/components/ui/AppText";
 import { radius, spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { identifyCatalogPhoto } from "../services/catalog-service";
+import type { Product } from "@/types/api";
+import { PhotoMatchesSheet } from "../components/PhotoMatchesSheet";
+import { identifyCatalogPhoto, resolveCatalogBarcode, type CatalogPhotoIdentification } from "../services/catalog-service";
 
 type ScanMode = "barcode" | "photo";
 
@@ -20,7 +23,11 @@ export function CatalogScanScreen() {
   const [mode, setMode] = useState<ScanMode>(params.mode === "barcode" ? "barcode" : "photo");
   const [torch, setTorch] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [photoResult, setPhotoResult] = useState<CatalogPhotoIdentification | null>(null);
+  const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
   const camera = useRef<CameraView>(null);
+  const insets = useSafeAreaInsets();
 
   const close = () => router.back();
   const showCatalog = (query: string, type?: "SET" | "MINIFIGURE") => {
@@ -30,34 +37,82 @@ export function CatalogScanScreen() {
     } as never);
   };
 
-  const onBarcodeScanned = ({ data }: { data: string }) => {
+  const onBarcodeScanned = async ({ data }: { data: string }) => {
     if (processing || !data.trim()) return;
     setProcessing(true);
-    showCatalog(data.trim());
+    try {
+      const result = await resolveCatalogBarcode(data.trim());
+      showCatalog(result.query, result.type);
+    } catch (error) {
+      setProcessing(false);
+      Alert.alert(
+        "No encontramos este código",
+        error instanceof Error ? error.message : "Intenta leerlo nuevamente o busca el número de la caja.",
+      );
+    }
   };
 
   const takePhoto = async () => {
     if (processing) return;
+    if (!cameraReady) {
+      Alert.alert("La cámara se está preparando", "Espera un momento e inténtalo de nuevo.");
+      return;
+    }
     try {
       setProcessing(true);
       const picture = await camera.current?.takePictureAsync({
-        quality: 0.72,
+        // Keep the image below the backend upload limit without sacrificing
+        // enough detail for the recognition model.
+        quality: 0.48,
         base64: false,
         exif: false,
       });
       if (!picture?.uri) throw new Error("No pudimos leer la foto.");
+      setCapturedPhotoUri(picture.uri);
+      if (__DEV__) {
+        console.info("[catalog-scan] Foto capturada; enviando identificación", {
+          width: picture.width,
+          height: picture.height,
+        });
+      }
       const result = await identifyCatalogPhoto(picture.uri);
       if (!result.query) {
         throw new Error("No pudimos identificar una pieza o caja en la foto. Intenta con mejor luz.");
       }
-      showCatalog(result.query, result.type);
+      if (__DEV__) console.info("[catalog-scan] Identificación recibida", { confidence: result.confidence, type: result.type });
+      setPhotoResult(result);
+      setProcessing(false);
     } catch (error) {
       setProcessing(false);
+      setCapturedPhotoUri(null);
+      if (__DEV__) console.warn("[catalog-scan] Falló la identificación", error);
       Alert.alert(
         "No pudimos identificar la foto",
         error instanceof Error ? error.message : "Intenta tomar otra foto.",
       );
     }
+  };
+
+  const selectPhotoMatch = (product: Product) => {
+    const productId = typeof product.id === "string" ? product.id.trim() : "";
+    if (!productId || productId === "undefined" || productId === "null") {
+      Alert.alert(
+        "No pudimos abrir esta coincidencia",
+        "Intenta buscarla manualmente para elegir una referencia válida.",
+      );
+      return;
+    }
+    setPhotoResult(null);
+    setCapturedPhotoUri(null);
+    router.replace({ pathname: "/inventory/add", params: { productId } } as never);
+  };
+
+  const searchPhotoManually = () => {
+    if (!photoResult) return;
+    const result = photoResult;
+    setPhotoResult(null);
+    setCapturedPhotoUri(null);
+    showCatalog(result.query, result.type);
   };
 
   if (!permission) return null;
@@ -81,60 +136,112 @@ export function CatalogScanScreen() {
   const barcode = mode === "barcode";
   return (
     <View style={styles.root}>
-      <CameraView
-        ref={camera}
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        enableTorch={torch}
-        onBarcodeScanned={barcode && !processing ? onBarcodeScanned : undefined}
-      />
-      <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-        <View style={styles.topRow}>
-          <Pressable accessibilityLabel="Cerrar cámara" onPress={close} style={styles.roundButton}>
-            <Ionicons name="close" size={25} color="#FFFFFF" />
-          </Pressable>
-          <Pressable accessibilityLabel="Cambiar linterna" onPress={() => setTorch((value) => !value)} style={styles.roundButton}>
-            <Ionicons name={torch ? "flash" : "flash-outline"} size={21} color="#FFFFFF" />
-          </Pressable>
-        </View>
-
-        <View style={styles.guideArea} pointerEvents="none">
-          <View style={[styles.guide, barcode ? styles.barcodeGuide : styles.photoGuide]} />
-        </View>
-
-        <View style={styles.bottomPanel}>
-          <View style={styles.modeSwitch}>
-            <ModeButton active={barcode} label="Código" icon="scan-outline" onPress={() => setMode("barcode")} />
-            <ModeButton active={!barcode} label="Foto" icon="camera-outline" onPress={() => setMode("photo")} />
+      {!photoResult ? (
+        <CameraView
+          ref={camera}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          enableTorch={torch}
+          onCameraReady={() => setCameraReady(true)}
+          onMountError={(error) => {
+            setCameraReady(false);
+            Alert.alert("No pudimos abrir la cámara", error.message);
+          }}
+          onBarcodeScanned={barcode && !processing ? onBarcodeScanned : undefined}
+        />
+      ) : null}
+      {capturedPhotoUri ? (
+        <Image
+          source={{ uri: capturedPhotoUri }}
+          contentFit="cover"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      {!photoResult ? (
+        <View style={styles.overlay}>
+          <View style={[styles.topRow, { paddingTop: Math.max(insets.top + spacing.md, spacing.xl) }]}>
+            <Pressable accessibilityLabel="Cerrar cámara" onPress={close} style={styles.roundButton}>
+              <Ionicons name="close" size={25} color="#FFFFFF" />
+            </Pressable>
+            <Pressable accessibilityLabel="Cambiar linterna" onPress={() => setTorch((value) => !value)} style={styles.roundButton}>
+              <Ionicons name={torch ? "flash" : "flash-outline"} size={21} color="#FFFFFF" />
+            </Pressable>
           </View>
-          <AppText variant="subtitle" style={styles.lightText}>
-            {barcode ? "Apunta al código de la caja" : "Enfoca la minifigura o el set"}
-          </AppText>
-          <AppText style={styles.helper}>
-            {barcode
-              ? "Buscaremos coincidencias exactas en el catálogo."
-              : "La foto se envía solo para identificar la pieza y sugerirte resultados."}
-          </AppText>
-          {barcode ? (
-            <View style={styles.scanningRow}>
-              <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
-              <AppText variant="label" style={styles.lightText}>
-                {processing ? "Buscando en catálogo..." : "Esperando un código"}
-              </AppText>
+
+          <View style={styles.guideArea} pointerEvents="none">
+            <View style={[styles.guide, barcode ? styles.barcodeGuide : styles.photoGuide]} />
+          </View>
+
+          <View style={[styles.bottomPanel, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+            <View style={styles.modeSwitch}>
+              <ModeButton active={barcode} label="Barras" icon="scan-outline" onPress={() => setMode("barcode")} />
+              <ModeButton active={!barcode} label="Foto" icon="camera-outline" onPress={() => setMode("photo")} />
             </View>
-          ) : (
+            <AppText variant="subtitle" style={styles.lightText}>
+              {barcode ? "Apunta al código de la caja" : cameraReady ? "Enfoca la minifigura o el set" : "Preparando cámara..."}
+            </AppText>
+            <AppText style={styles.helper}>
+              {barcode
+                ? "Úsalo para la caja. Si ves 77076, búscalo como identificador."
+                : "La foto se envía solo para identificar la pieza y sugerirte resultados."}
+            </AppText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Tomar foto"
-              disabled={processing}
-              onPress={() => void takePhoto()}
-              style={({ pressed }) => [styles.shutter, { opacity: pressed || processing ? 0.72 : 1 }]}
+              accessibilityLabel="Buscar identificador de set"
+              onPress={() => router.replace("/catalog" as never)}
+              style={styles.identifierSearch}
             >
-              {processing ? <Ionicons name="hourglass-outline" size={27} color="#14213D" /> : <View style={styles.shutterInner} />}
+              <Ionicons name="search-outline" size={16} color="#FFFFFF" />
+              <AppText variant="caption" style={styles.lightText}>Buscar identificador, ej. 77076</AppText>
             </Pressable>
-          )}
+            {barcode ? (
+              <View style={styles.scanningRow}>
+                <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
+                <AppText variant="label" style={styles.lightText}>
+                  {processing ? "Buscando en catálogo..." : "Esperando un código"}
+                </AppText>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tomar foto"
+                disabled={processing || !cameraReady}
+                onPress={() => void takePhoto()}
+                style={({ pressed }) => [styles.shutter, { opacity: pressed || processing || !cameraReady ? 0.72 : 1 }]}
+              >
+                {processing || !cameraReady ? <Ionicons name="hourglass-outline" size={27} color="#14213D" /> : <View style={styles.shutterInner} />}
+              </Pressable>
+            )}
+          </View>
         </View>
-      </SafeAreaView>
+      ) : null}
+      {processing ? (
+        <View pointerEvents="none" style={styles.processingOverlay}>
+          <View style={styles.processingCard}>
+            <ActivityIndicator size="small" color="#FED813" />
+            <View style={styles.processingCopy}>
+              <AppText variant="label" style={styles.lightText}>Analizando la foto</AppText>
+              <AppText variant="caption" style={styles.processingHint}>
+                Buscando sets y minifiguras parecidos.
+              </AppText>
+            </View>
+          </View>
+        </View>
+      ) : null}
+      <PhotoMatchesSheet
+        visible={Boolean(photoResult)}
+        onClose={() => {
+          setPhotoResult(null);
+          setCapturedPhotoUri(null);
+        }}
+        query={photoResult?.query ?? ""}
+        type={photoResult?.type}
+        confidence={photoResult?.confidence ?? "LOW"}
+        note={photoResult?.note}
+        matches={photoResult?.matches ?? []}
+        onSelect={selectPhotoMatch}
+        onManualSearch={searchPhotoManually}
+      />
     </View>
   );
 }
@@ -150,8 +257,8 @@ function ModeButton({ active, label, icon, onPress }: { active: boolean; label: 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#081224" },
-  safe: { flex: 1, justifyContent: "space-between" },
-  topRow: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  overlay: { flex: 1, justifyContent: "space-between" },
+  topRow: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.md },
   roundButton: { width: 46, height: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8,18,36,0.62)" },
   guideArea: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   guide: { borderWidth: 2, borderColor: "#FFFFFF", borderRadius: radius.lg, backgroundColor: "rgba(8,18,36,0.18)" },
@@ -163,9 +270,34 @@ const styles = StyleSheet.create({
   modeButtonActive: { backgroundColor: "rgba(255,255,255,0.22)" },
   lightText: { color: "#FFFFFF" },
   helper: { color: "#D7E5F9", textAlign: "center" },
+  identifierSearch: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
   scanningRow: { height: 58, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   shutter: { width: 68, height: 68, borderRadius: radius.pill, marginVertical: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   shutterInner: { width: 53, height: 53, borderRadius: radius.pill, backgroundColor: "#FED813", borderWidth: 3, borderColor: "#14213D" },
+  processingOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(8,18,36,0.38)",
+    paddingHorizontal: spacing.xl,
+  },
+  processingCard: {
+    width: "100%",
+    maxWidth: 310,
+    minHeight: 88,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(8,18,36,0.9)",
+  },
+  processingCopy: { flex: 1, gap: 3 },
+  processingHint: { color: "#D7E5F9" },
   permission: { flex: 1, padding: spacing.xl, justifyContent: "center", alignItems: "stretch", gap: spacing.md },
   permissionIcon: { alignSelf: "center", width: 76, height: 76, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   center: { textAlign: "center" },

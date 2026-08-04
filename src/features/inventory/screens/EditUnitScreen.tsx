@@ -1,19 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppHeader } from '@/components/ui/AppHeader';
 import { AppScreen } from '@/components/ui/AppScreen';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
+import { DatePickerSheet } from '@/components/ui/DatePickerSheet';
 import { FormField } from '@/components/ui/FormField';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
+import { useAuthStore } from '@/stores/auth-store';
 import { spacing } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { BoxConditionPicker, ConditionPicker, PhotoPicker, toInventoryUnitInput } from '../components/InventoryUnitControls';
+import { refreshCollectionQueries } from '../hooks/useInventory';
 import { inventorySchema, type InventoryFormValues } from '../schemas/inventory-schema';
 import { inventoryService } from '../services/inventory-service';
 
@@ -30,7 +35,7 @@ export function EditUnitScreen() {
 }
 
 function EditForm({ id, unit }: { id: string; unit: Awaited<ReturnType<typeof inventoryService.detail>> }) {
-  const theme = useAppTheme();
+  const preferredCurrency = useAuthStore((state) => state.session?.user.preferredCurrency?.toUpperCase() || 'MXN');
   const client = useQueryClient();
   const form = useForm<InventoryFormValues>({
     resolver: zodResolver(inventorySchema),
@@ -39,18 +44,18 @@ function EditForm({ id, unit }: { id: string; unit: Awaited<ReturnType<typeof in
       sameData: true,
       condition: unit.condition,
       purchasePrice: unit.purchasePrice ?? '',
-      purchaseCurrency: unit.purchaseCurrency ?? 'MXN',
+      purchaseCurrency: unit.purchaseCurrency ?? preferredCurrency,
       purchaseDate: unit.purchaseDate?.slice(0, 10) ?? '',
       purchaseStore: unit.purchaseStore ?? '',
       purchaseUrl: unit.purchaseUrl ?? '',
-      storageLocation: unit.storageLocation ?? '',
+      storageLocation: '',
       customName: unit.customName ?? '',
       notes: unit.notes ?? '',
       missingPiecesNotes: unit.missingPiecesNotes ?? '',
       boxCondition: normalizeBoxCondition(unit.boxCondition),
       valuationAdjustment: unit.valuationAdjustment ?? '',
       manualValue: unit.manualValue ?? '',
-      manualValueCurrency: unit.manualValueCurrency ?? unit.purchaseCurrency ?? 'MXN',
+      manualValueCurrency: unit.manualValueCurrency ?? unit.purchaseCurrency ?? preferredCurrency,
       customImageUrls: unit.customImageUrls ?? [],
       isSealed: unit.isSealed,
       hasBox: unit.hasBox,
@@ -66,7 +71,7 @@ function EditForm({ id, unit }: { id: string; unit: Awaited<ReturnType<typeof in
     mutationFn: inventoryService.update.bind(null, id),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ['inventory'] }),
+        refreshCollectionQueries(client, unit.productId),
         client.invalidateQueries({ queryKey: ['inventory', 'unit', id] }),
       ]);
       router.back();
@@ -91,22 +96,13 @@ function EditForm({ id, unit }: { id: string; unit: Awaited<ReturnType<typeof in
         <BooleanField form={form} name="isComplete" label="Completa" />
       </Card>
       {hasBox ? <BoxConditionPicker value={boxCondition} onChange={(value) => form.setValue('boxCondition', value)} /> : null}
-      {!isComplete || ['USED_INCOMPLETE', 'DAMAGED'].includes(condition) ? <TextField form={form} name="missingPiecesNotes" label="Piezas faltantes o dano" multiline /> : null}
+      {!isComplete || ['USED_INCOMPLETE', 'DAMAGED'].includes(condition) ? <TextField form={form} name="missingPiecesNotes" label="Piezas faltantes o daño" multiline /> : null}
       <TextField form={form} name="customName" label="Nombre personalizado" placeholder="Opcional" />
       <TextField form={form} name="purchasePrice" label="Precio de compra" keyboardType="decimal-pad" placeholder="Opcional" />
-      <TextField form={form} name="purchaseCurrency" label="Moneda" autoCapitalize="characters" />
-      <TextField form={form} name="purchaseDate" label="Fecha de compra" placeholder="AAAA-MM-DD" />
+      <Controller control={form.control} name="purchaseDate" render={({ field }) => <PurchaseDateField value={field.value} onChange={field.onChange} />} />
       <TextField form={form} name="purchaseStore" label="Tienda" placeholder="Opcional" />
       <TextField form={form} name="purchaseUrl" label="URL de compra" placeholder="https://..." keyboardType="url" autoCapitalize="none" />
-      <TextField form={form} name="storageLocation" label="Ubicacion fisica" placeholder="Ej. Estante A" />
       <TextField form={form} name="notes" label="Notas" multiline />
-      <Card style={styles.advanced}>
-        <AppText variant="label">Valuacion personalizada</AppText>
-        <AppText variant="caption" style={{ color: theme.colors.muted }}>Deja estos campos vacios para conservar la valuacion automatica.</AppText>
-        <TextField form={form} name="valuationAdjustment" label="Multiplicador de ajuste" placeholder="Ej. 0.85" keyboardType="decimal-pad" />
-        <TextField form={form} name="manualValue" label="Valor manual" keyboardType="decimal-pad" placeholder="Opcional" />
-        <TextField form={form} name="manualValueCurrency" label="Moneda del valor manual" autoCapitalize="characters" />
-      </Card>
       <Controller control={form.control} name="customImageUrls" render={({ field }) => <PhotoPicker urls={field.value} onChange={field.onChange} />} />
       <AppButton title="Guardar cambios" onPress={() => void submit()} loading={mutation.isPending} icon="checkmark" />
     </View>
@@ -119,9 +115,31 @@ function BooleanField({ form, name, label }: { form: ReturnType<typeof useForm<I
   return <Controller control={form.control} name={name} render={({ field }) => <View style={styles.switchRow}><AppText>{label}</AppText><Switch value={field.value} onValueChange={field.onChange} trackColor={{ true: theme.colors.primary }} /></View>} />;
 }
 
-type TextName = 'purchasePrice' | 'purchaseCurrency' | 'purchaseDate' | 'purchaseStore' | 'purchaseUrl' | 'storageLocation' | 'customName' | 'notes' | 'missingPiecesNotes' | 'valuationAdjustment' | 'manualValue' | 'manualValueCurrency';
+type TextName = 'purchasePrice' | 'purchaseStore' | 'purchaseUrl' | 'customName' | 'notes' | 'missingPiecesNotes';
 function TextField({ form, name, ...props }: { form: ReturnType<typeof useForm<InventoryFormValues>>; name: TextName } & Omit<React.ComponentProps<typeof FormField>, 'value' | 'onChangeText'>) {
   return <Controller control={form.control} name={name} render={({ field, fieldState }) => <FormField {...props} value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />} />;
+}
+
+function PurchaseDateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const theme = useAppTheme();
+  const [visible, setVisible] = useState(false);
+  const formatted = value
+    ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
+    : 'Seleccionar fecha';
+  return <View style={styles.dateField}>
+    <AppText variant="label">Fecha de compra</AppText>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Seleccionar fecha de compra"
+      onPress={() => setVisible(true)}
+      style={[styles.dateButton, { borderColor: theme.colors.line, backgroundColor: theme.colors.surface }]}
+    >
+      <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
+      <AppText style={{ flex: 1, color: value ? theme.colors.text : theme.colors.muted }}>{formatted}</AppText>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
+    </Pressable>
+    <DatePickerSheet visible={visible} value={value} onChange={onChange} onClose={() => setVisible(false)} />
+  </View>;
 }
 
 function normalizeBoxCondition(value: string): InventoryFormValues['boxCondition'] {
@@ -134,5 +152,6 @@ const styles = StyleSheet.create({
   form: { gap: spacing.md, paddingBottom: spacing.md },
   switches: { gap: spacing.sm },
   switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  advanced: { gap: spacing.md },
+  dateField: { gap: spacing.xs },
+  dateButton: { minHeight: 54, borderWidth: 1, borderRadius: 16, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

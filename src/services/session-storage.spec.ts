@@ -5,7 +5,7 @@ import { clearSession, loadSession, saveSession } from './session-storage';
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 
 const session: Session = {
-  user: { id: 'u1', email: 'collector@example.com', preferredCurrency: 'MXN', preferredLanguage: 'es-MX', preferredValuationSources: ['BRICKECONOMY', 'BRICKLINK'], notificationsEnabled: true, theme: 'SYSTEM', role: 'USER', status: 'ACTIVE', identities: [{ provider: 'GOOGLE' }] },
+  user: { id: 'u1', email: 'collector@example.com', preferredCurrency: 'MXN', preferredLanguage: 'es-MX', preferredValuationSources: ['BRICKECONOMY', 'BRICKLINK'], notificationsEnabled: true, isCollectionPublic: false, theme: 'SYSTEM', role: 'USER', status: 'ACTIVE', identities: [{ provider: 'GOOGLE' }] },
   tokens: { accessToken: 'access', refreshToken: 'refresh' },
 };
 

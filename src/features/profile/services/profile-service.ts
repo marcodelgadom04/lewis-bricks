@@ -18,7 +18,7 @@ export type ActiveSession = {
 
 export const profileService = {
   get: () => api<Profile>('/profile'),
-  update: (body: Partial<Pick<User, 'firstName' | 'lastName' | 'displayName' | 'preferredCurrency' | 'preferredLanguage' | 'preferredValuationSources' | 'notificationsEnabled' | 'theme'>>) =>
+  update: (body: Partial<Pick<User, 'firstName' | 'lastName' | 'displayName' | 'preferredCurrency' | 'preferredLanguage' | 'preferredValuationSources' | 'notificationsEnabled' | 'isCollectionPublic' | 'theme'>>) =>
     api<User>('/profile', { method: 'PATCH', body: JSON.stringify(body) }),
   removeAccount: () => api<{ message: string }>('/profile', { method: 'DELETE' }),
   sessions: () => api<ActiveSession[]>('/auth/sessions'),

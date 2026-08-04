@@ -18,6 +18,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { passwordLogin } from "../services/auth-service";
+import { SocialAuthOptions } from "../components/SocialAuthOptions";
 
 export function PasswordLoginScreen() {
   const theme = useAppTheme();
@@ -90,6 +91,7 @@ export function PasswordLoginScreen() {
           onPress={() => void submit()}
           loading={submitting}
         />
+        <SocialAuthOptions label="o inicia sesión con" />
         <View style={styles.footer}>
           <Pressable
             accessibilityRole="button"

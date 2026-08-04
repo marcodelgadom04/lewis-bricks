@@ -7,14 +7,18 @@ import { AppText } from "@/components/ui/AppText";
 import { radius, spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
 
-type Props = { visible: boolean; onClose: () => void };
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onAction?: (href: string) => void;
+};
 
 const actions = [
   {
-    icon: "scan-outline" as const,
-    title: "Escanear código",
-    description: "Lee UPC, EAN o el código de una caja.",
-    href: "/catalog/scan?mode=barcode",
+    icon: "keypad-outline" as const,
+    title: "Buscar identificador",
+    description: "Escribe el número del set o minifigura, como 77076.",
+    href: "/catalog",
   },
   {
     icon: "camera-outline" as const,
@@ -23,16 +27,21 @@ const actions = [
     href: "/catalog/scan?mode=photo",
   },
   {
-    icon: "search-outline" as const,
-    title: "Buscar en catálogo",
-    description: "Encuentra una pieza por número o nombre.",
-    href: "/catalog",
+    icon: "barcode-outline" as const,
+    title: "Leer código de barras",
+    description: "Úsalo si la caja tiene UPC o EAN visible.",
+    href: "/catalog/scan?mode=barcode",
   },
 ];
 
-export function AddToCollectionSheet({ visible, onClose }: Props) {
+export function AddToCollectionSheet({ visible, onClose, onAction }: Props) {
   const theme = useAppTheme();
   const open = (href: string) => {
+    if (onAction) {
+      onAction(href);
+      return;
+    }
+
     onClose();
     router.push(href as never);
   };
