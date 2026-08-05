@@ -11,7 +11,10 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.marcodelgadom04.bricks",
       "usesAppleSignIn": true,
-      "appleTeamId": "WP7KZQFX62"
+      "appleTeamId": "WP7KZQFX62",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +24,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.marcodelgadom04.bricks"
+      "package": "com.marcodelgadom04.bricks",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -52,6 +59,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5061b43d-7525-49b0-b6f8-71886f1a7fa1"
+      }
+    },
+    "owner": "marcodelgadom04"
   }
 }

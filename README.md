@@ -85,12 +85,29 @@ npx expo export --platform web
 
 ## Builds
 
-`eas.json` incluye perfiles `development`, `preview` y `production`.
+### Builds con EAS
 
 ```bash
-npx eas build --profile development --platform ios
-npx eas build --profile development --platform android
-npx eas build --profile production --platform all
-```
+# Build para iOS
+eas login --sso
 
-Antes de publicar, reemplaza las URLs legales, confirma identificadores OAuth, configura universal/deep links que use tu entorno y verifica ambos flujos sociales en builds firmados.
+eas build -p ios
+eas build --platform ios --profile production
+eas build --platform ios --profile preview
+## Ambiente beta
+eas build --platform ios --profile production --auto-submit
+
+# Subir
+eas submit -p ios
+eas submit --platform ios --profile production --latest
+
+# Build para Android
+eas build -p android
+eas build --platform android --profile production
+eas build --platform android --profile preview
+
+# Build para ambas plataformas
+npx eas build --platform all
+
+open ios/LewisBricks.xcworkspace
+```

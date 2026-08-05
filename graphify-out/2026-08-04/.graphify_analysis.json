@@ -1,0 +1,841 @@
+{
+  "communities": {
+    "0": [
+      "app_expo_plugins",
+      "ref_expo_image",
+      "ref_expo_router",
+      "ref_expo_web_browser",
+      "ref_jest",
+      "ref_react",
+      "ref_react_native",
+      "src_app_auth_layout",
+      "src_app_auth_layout_authlayout",
+      "src_app_tabs_add",
+      "src_app_tabs_add_addtabscreen",
+      "src_app_tabs_add_styles",
+      "src_app_tabs_favorites",
+      "src_app_tabs_index",
+      "src_app_tabs_layout",
+      "src_app_tabs_layout_tabslayout",
+      "src_components_ui_apptext",
+      "src_components_ui_apptext_variant",
+      "src_components_ui_apptext_variants",
+      "src_components_ui_bottomsheet",
+      "src_components_ui_bottomsheet_bottomsheet",
+      "src_components_ui_bottomsheet_props",
+      "src_components_ui_bottomsheet_styles",
+      "src_components_ui_card",
+      "src_components_ui_card_card",
+      "src_components_ui_card_styles",
+      "src_components_ui_formfield",
+      "src_components_ui_formfield_styles",
+      "src_features_auth_screens_welcomescreen",
+      "src_features_auth_screens_welcomescreen_appicon",
+      "src_features_auth_screens_welcomescreen_styles",
+      "src_features_catalog_components_addtocollectionsheet",
+      "src_features_catalog_components_addtocollectionsheet_actions",
+      "src_features_catalog_components_addtocollectionsheet_addtocollectionsheet",
+      "src_features_catalog_components_addtocollectionsheet_props",
+      "src_features_catalog_components_addtocollectionsheet_styles",
+      "src_features_catalog_components_productcard",
+      "src_features_catalog_components_productcard_productcard",
+      "src_features_catalog_components_productcard_styles",
+      "src_features_catalog_components_productcard_trendlabel",
+      "src_features_favorites_screens_favoritesscreen",
+      "src_features_favorites_screens_favoritesscreen_favoritesscreen",
+      "src_features_favorites_screens_favoritesscreen_styles",
+      "src_features_home_components_collectionsummary",
+      "src_features_home_components_collectionsummary_collectionsummary",
+      "src_features_home_components_collectionsummary_metric",
+      "src_features_home_components_collectionsummary_money",
+      "src_features_home_components_collectionsummary_styles",
+      "src_features_home_components_newscard",
+      "src_features_home_components_newscard_newscard",
+      "src_features_home_components_newscard_styles",
+      "src_features_home_components_offercard",
+      "src_features_home_components_offercard_offercard",
+      "src_features_home_components_offercard_styles",
+      "src_features_home_hooks_usehome_usehome",
+      "src_features_home_screens_homescreen",
+      "src_features_home_screens_homescreen_homescreen",
+      "src_features_home_screens_homescreen_homesection",
+      "src_features_home_screens_homescreen_quickactions",
+      "src_features_home_screens_homescreen_styles",
+      "src_features_home_services_home_service_inventorysummary",
+      "src_features_inventory_components_inventorygroupcard",
+      "src_features_inventory_components_inventorygroupcard_conditionlabels",
+      "src_features_inventory_components_inventorygroupcard_styles",
+      "src_features_inventory_components_inventoryunitcard",
+      "src_features_inventory_components_inventoryunitcard_inventoryunitcard",
+      "src_features_inventory_components_inventoryunitcard_labels",
+      "src_features_inventory_components_inventoryunitcard_styles",
+      "src_theme_tokens",
+      "src_theme_tokens_palette",
+      "src_theme_tokens_radius",
+      "src_theme_tokens_spacing",
+      "src_theme_use_app_theme",
+      "src_utils_external_link",
+      "src_utils_external_link_confirmexternallink",
+      "src_utils_external_link_marketplacedomains",
+      "src_utils_external_link_spec",
+      "src_utils_external_link_validateexternalurl",
+      "tsconfig_compileroptions_types"
+    ],
+    "1": [
+      "src_app_admin_users",
+      "src_app_catalog_index",
+      "src_app_insights",
+      "src_app_inventory_product_id",
+      "src_app_notifications",
+      "src_app_sessions",
+      "src_app_tabs_inventory",
+      "src_app_tabs_search",
+      "src_components_ui_appheader",
+      "src_components_ui_appheader_appheader",
+      "src_components_ui_appheader_styles",
+      "src_components_ui_appscreen",
+      "src_components_ui_appscreen_appscreen",
+      "src_components_ui_appscreen_props",
+      "src_components_ui_appscreen_styles",
+      "src_components_ui_apptext_apptext",
+      "src_components_ui_stateview",
+      "src_components_ui_stateview_emptystate",
+      "src_components_ui_stateview_errorstate",
+      "src_components_ui_stateview_loadingstate",
+      "src_components_ui_stateview_styles",
+      "src_features_admin_screens_adminusersscreen",
+      "src_features_admin_screens_adminusersscreen_adminusersscreen",
+      "src_features_admin_screens_adminusersscreen_styles",
+      "src_features_admin_screens_adminusersscreen_usercard",
+      "src_features_admin_services_admin_service_adminservice",
+      "src_features_admin_services_admin_service_adminuser",
+      "src_features_catalog_screens_searchscreen",
+      "src_features_catalog_screens_searchscreen_recentsearches",
+      "src_features_catalog_screens_searchscreen_searchscreen",
+      "src_features_catalog_screens_searchscreen_styles",
+      "src_features_inventory_components_inventorygroupcard_inventorygroupcard",
+      "src_features_inventory_hooks_useinventory",
+      "src_features_inventory_hooks_useinventory_useinventory",
+      "src_features_inventory_hooks_useinventory_useinventoryactions",
+      "src_features_inventory_hooks_useinventory_useinventorygroups",
+      "src_features_inventory_hooks_useinventory_useinventorysummary",
+      "src_features_inventory_screens_collectioninsightsscreen",
+      "src_features_inventory_screens_collectioninsightsscreen_chartsection",
+      "src_features_inventory_screens_collectioninsightsscreen_collectioninsightsscreen",
+      "src_features_inventory_screens_collectioninsightsscreen_styles",
+      "src_features_inventory_screens_collectioninsightsscreen_valuebar",
+      "src_features_inventory_screens_inventoryproductscreen",
+      "src_features_inventory_screens_inventoryproductscreen_boxlabel",
+      "src_features_inventory_screens_inventoryproductscreen_conditionlabel",
+      "src_features_inventory_screens_inventoryproductscreen_estimateunit",
+      "src_features_inventory_screens_inventoryproductscreen_fact",
+      "src_features_inventory_screens_inventoryproductscreen_formatcurrencytotals",
+      "src_features_inventory_screens_inventoryproductscreen_inventoryproductscreen",
+      "src_features_inventory_screens_inventoryproductscreen_lifecyclelabel",
+      "src_features_inventory_screens_inventoryproductscreen_metric",
+      "src_features_inventory_screens_inventoryproductscreen_note",
+      "src_features_inventory_screens_inventoryproductscreen_smallaction",
+      "src_features_inventory_screens_inventoryproductscreen_styles",
+      "src_features_inventory_screens_inventoryproductscreen_unitcard",
+      "src_features_inventory_screens_inventoryscreen",
+      "src_features_inventory_screens_inventoryscreen_collectionfilter",
+      "src_features_inventory_screens_inventoryscreen_currency",
+      "src_features_inventory_screens_inventoryscreen_filteroptions",
+      "src_features_inventory_screens_inventoryscreen_inventoryfilterssheet",
+      "src_features_inventory_screens_inventoryscreen_inventoryscreen",
+      "src_features_inventory_screens_inventoryscreen_metric",
+      "src_features_inventory_screens_inventoryscreen_sheetoption",
+      "src_features_inventory_screens_inventoryscreen_sort",
+      "src_features_inventory_screens_inventoryscreen_styles",
+      "src_features_notifications_screens_notificationsscreen",
+      "src_features_notifications_screens_notificationsscreen_notificationsscreen",
+      "src_features_notifications_screens_notificationsscreen_styles",
+      "src_features_profile_screens_sessionsscreen",
+      "src_features_profile_screens_sessionsscreen_sessionsscreen",
+      "src_features_profile_screens_sessionsscreen_styles",
+      "src_theme_use_app_theme_useapptheme"
+    ],
+    "2": [
+      "src_app_inventory_add",
+      "src_app_inventory_unit_id",
+      "src_components_ui_appbutton",
+      "src_components_ui_appbutton_appbutton",
+      "src_components_ui_appbutton_props",
+      "src_components_ui_appbutton_spec",
+      "src_components_ui_appbutton_styles",
+      "src_features_inventory_components_distributionchart",
+      "src_features_inventory_components_distributionchart_distributionchart",
+      "src_features_inventory_components_distributionchart_formatlabel",
+      "src_features_inventory_components_distributionchart_styles",
+      "src_features_inventory_components_inventoryunitcontrols",
+      "src_features_inventory_components_inventoryunitcontrols_boxconditionpicker",
+      "src_features_inventory_components_inventoryunitcontrols_boxconditions",
+      "src_features_inventory_components_inventoryunitcontrols_boxconditionvalue",
+      "src_features_inventory_components_inventoryunitcontrols_conditionpicker",
+      "src_features_inventory_components_inventoryunitcontrols_conditions",
+      "src_features_inventory_components_inventoryunitcontrols_photopicker",
+      "src_features_inventory_components_inventoryunitcontrols_styles",
+      "src_features_inventory_components_inventoryunitcontrols_toinventoryunitinput",
+      "src_features_inventory_schemas_inventory_schema",
+      "src_features_inventory_schemas_inventory_schema_individualunitschema",
+      "src_features_inventory_schemas_inventory_schema_individualunitvalues",
+      "src_features_inventory_schemas_inventory_schema_inventoryformvalues",
+      "src_features_inventory_schemas_inventory_schema_inventoryschema",
+      "src_features_inventory_schemas_inventory_schema_optionalnumber",
+      "src_features_inventory_schemas_inventory_schema_optionalurl",
+      "src_features_inventory_schemas_inventory_schema_spec",
+      "src_features_inventory_screens_addinventoryscreen",
+      "src_features_inventory_screens_addinventoryscreen_addinventoryscreen",
+      "src_features_inventory_screens_addinventoryscreen_booleanfield",
+      "src_features_inventory_screens_addinventoryscreen_booleanname",
+      "src_features_inventory_screens_addinventoryscreen_controlledtext",
+      "src_features_inventory_screens_addinventoryscreen_defaults",
+      "src_features_inventory_screens_addinventoryscreen_individualbooleanfield",
+      "src_features_inventory_screens_addinventoryscreen_individualdefaults",
+      "src_features_inventory_screens_addinventoryscreen_individualunitfields",
+      "src_features_inventory_screens_addinventoryscreen_sharedunitfields",
+      "src_features_inventory_screens_addinventoryscreen_styles",
+      "src_features_inventory_screens_addinventoryscreen_textname",
+      "src_features_inventory_screens_editunitscreen",
+      "src_features_inventory_screens_editunitscreen_booleanfield",
+      "src_features_inventory_screens_editunitscreen_booleanname",
+      "src_features_inventory_screens_editunitscreen_editform",
+      "src_features_inventory_screens_editunitscreen_editunitscreen",
+      "src_features_inventory_screens_editunitscreen_normalizeboxcondition",
+      "src_features_inventory_screens_editunitscreen_styles",
+      "src_features_inventory_screens_editunitscreen_textfield",
+      "src_features_inventory_screens_editunitscreen_textname",
+      "src_features_inventory_services_inventory_service",
+      "src_features_inventory_services_inventory_service_inventoryservice",
+      "src_features_inventory_services_inventory_service_inventoryunitinput",
+      "src_features_inventory_services_inventory_service_spec",
+      "src_features_inventory_services_inventory_service_spec_unit",
+      "src_features_inventory_services_media_service",
+      "src_features_inventory_services_media_service_localimage",
+      "src_features_inventory_services_media_service_mediaservice",
+      "src_features_inventory_types_inventory",
+      "src_features_inventory_types_inventory_distributionitem",
+      "src_features_inventory_types_inventory_inventorycondition",
+      "src_features_inventory_types_inventory_inventorygroup",
+      "src_features_inventory_types_inventory_inventorysummary",
+      "src_features_inventory_types_inventory_inventoryunit"
+    ],
+    "3": [
+      "ref_expo_secure_store",
+      "src_app_discover_section",
+      "src_app_discover_section_discoverroute",
+      "src_features_admin_services_admin_service",
+      "src_features_favorites_services_favorites_service",
+      "src_features_favorites_services_favorites_service_favorite",
+      "src_features_favorites_services_favorites_service_favoritesservice",
+      "src_features_favorites_services_favorites_service_favoritetype",
+      "src_features_home_hooks_usehome",
+      "src_features_home_screens_discoverscreen",
+      "src_features_home_screens_discoverscreen_discoveritem",
+      "src_features_home_screens_discoverscreen_discoverscreen",
+      "src_features_home_screens_discoverscreen_discoversection",
+      "src_features_home_screens_discoverscreen_fetchsection",
+      "src_features_home_screens_discoverscreen_isdiscoversection",
+      "src_features_home_screens_discoverscreen_renderitem",
+      "src_features_home_screens_discoverscreen_sectioncopy",
+      "src_features_home_screens_discoverscreen_styles",
+      "src_features_home_services_home_service",
+      "src_features_home_services_home_service_homeservice",
+      "src_features_news_services_news_service",
+      "src_features_news_services_news_service_newsarticle",
+      "src_features_news_services_news_service_newsservice",
+      "src_features_notifications_services_notifications_service",
+      "src_features_notifications_services_notifications_service_notificationitem",
+      "src_features_notifications_services_notifications_service_notificationsservice",
+      "src_features_offers_services_offers_service",
+      "src_features_offers_services_offers_service_offer",
+      "src_features_offers_services_offers_service_offersservice",
+      "src_features_offers_services_offers_service_productoffer",
+      "src_features_offers_services_offers_service_searchlink",
+      "src_features_profile_services_profile_service",
+      "src_features_profile_services_profile_service_activesession",
+      "src_features_profile_services_profile_service_profile",
+      "src_features_trends_services_trends_service",
+      "src_features_trends_services_trends_service_trendsservice",
+      "src_features_upcoming_services_upcoming_service",
+      "src_features_upcoming_services_upcoming_service_upcomingservice",
+      "src_services_api_client",
+      "src_services_api_client_api",
+      "src_services_api_client_base",
+      "src_services_api_client_refresh",
+      "src_services_api_client_spec",
+      "src_services_api_client_spec_initialsession",
+      "src_services_api_client_spec_response",
+      "src_services_session_storage",
+      "src_services_session_storage_clearsession",
+      "src_services_session_storage_loadsession",
+      "src_services_session_storage_savesession",
+      "src_services_session_storage_spec",
+      "src_services_session_storage_spec_session",
+      "src_stores_auth_store",
+      "src_stores_auth_store_state",
+      "src_types_api",
+      "src_types_api_apienvelope",
+      "src_types_api_page",
+      "src_types_api_product",
+      "src_types_api_session",
+      "src_types_api_user"
+    ],
+    "4": [
+      "eslint",
+      "eslint_config_expo",
+      "eslint_plugin_testing_library",
+      "jest",
+      "jest_expo",
+      "package",
+      "package_devdependencies",
+      "package_devdependencies_eslint",
+      "package_devdependencies_eslint_config_expo",
+      "package_devdependencies_eslint_plugin_testing_library",
+      "package_devdependencies_jest",
+      "package_devdependencies_jest_expo",
+      "package_devdependencies_react_native_jest_preset",
+      "package_devdependencies_test_renderer",
+      "package_devdependencies_testing_library_react_native",
+      "package_devdependencies_types_jest",
+      "package_devdependencies_types_react",
+      "package_devdependencies_typescript",
+      "package_engines",
+      "package_engines_node",
+      "package_jest",
+      "package_jest_preset",
+      "package_jest_setupfilesafterenv",
+      "package_main",
+      "package_name",
+      "package_overrides",
+      "package_overrides_uuid",
+      "package_private",
+      "package_scripts",
+      "package_scripts_android",
+      "package_scripts_ios",
+      "package_scripts_lint",
+      "package_scripts_reset_project",
+      "package_scripts_start",
+      "package_scripts_test",
+      "package_scripts_typecheck",
+      "package_scripts_web",
+      "package_version",
+      "react_native_jest_preset",
+      "ref_rootdir_jest_setup_ts",
+      "test_renderer",
+      "testing_library_react_native",
+      "types_jest",
+      "types_react",
+      "typescript"
+    ],
+    "5": [
+      "ref_expo_apple_authentication",
+      "src_app_auth_login",
+      "src_app_auth_register",
+      "src_app_auth_welcome",
+      "src_app_index",
+      "src_app_index_index",
+      "src_app_layout",
+      "src_app_layout_rootlayout",
+      "src_components_ui_formfield_formfield",
+      "src_constants_env",
+      "src_constants_env_appenv",
+      "src_constants_env_environmentschema",
+      "src_constants_env_optionalclientid",
+      "src_constants_env_parsedenvironment",
+      "src_features_auth_hooks_usesocialauth",
+      "src_features_auth_hooks_usesocialauth_appleprofile",
+      "src_features_auth_hooks_usesocialauth_appleprofilekey",
+      "src_features_auth_hooks_usesocialauth_asktolinkprovider",
+      "src_features_auth_hooks_usesocialauth_resolveappleprofile",
+      "src_features_auth_hooks_usesocialauth_usesocialauth",
+      "src_features_auth_screens_passwordloginscreen",
+      "src_features_auth_screens_passwordloginscreen_passwordloginscreen",
+      "src_features_auth_screens_passwordloginscreen_styles",
+      "src_features_auth_screens_registerscreen",
+      "src_features_auth_screens_registerscreen_registerscreen",
+      "src_features_auth_screens_registerscreen_styles",
+      "src_features_auth_screens_welcomescreen_welcomescreen",
+      "src_features_auth_services_auth_service",
+      "src_features_auth_services_auth_service_confirmauthlink",
+      "src_features_auth_services_auth_service_passwordlogin",
+      "src_features_auth_services_auth_service_registerpassword",
+      "src_features_auth_services_auth_service_sociallogin",
+      "src_features_auth_services_auth_service_socialloginresult",
+      "src_services_query_client",
+      "src_services_query_client_queryclient",
+      "src_stores_auth_store_useauthstore"
+    ],
+    "6": [
+      "app",
+      "app_adaptiveicon_backgroundcolor",
+      "app_adaptiveicon_backgroundimage",
+      "app_adaptiveicon_foregroundimage",
+      "app_adaptiveicon_monochromeimage",
+      "app_android_adaptiveicon",
+      "app_android_package",
+      "app_android_predictivebackgestureenabled",
+      "app_experiments_reactcompiler",
+      "app_experiments_typedroutes",
+      "app_expo",
+      "app_expo_android",
+      "app_expo_experiments",
+      "app_expo_icon",
+      "app_expo_ios",
+      "app_expo_name",
+      "app_expo_orientation",
+      "app_expo_scheme",
+      "app_expo_slug",
+      "app_expo_userinterfacestyle",
+      "app_expo_version",
+      "app_expo_web",
+      "app_ios_appleteamid",
+      "app_ios_bundleidentifier",
+      "app_ios_icon",
+      "app_ios_usesapplesignin",
+      "app_web_favicon",
+      "app_web_output"
+    ],
+    "7": [
+      "src_app_catalog_scan",
+      "src_features_catalog_hooks_usecatalogsearch",
+      "src_features_catalog_hooks_usecatalogsearch_usecatalogsearch",
+      "src_features_catalog_hooks_usecatalogsearch_usedebouncedvalue",
+      "src_features_catalog_hooks_usecatalogsearch_useinfinitecatalogsearch",
+      "src_features_catalog_screens_catalogscanscreen",
+      "src_features_catalog_screens_catalogscanscreen_catalogscanscreen",
+      "src_features_catalog_screens_catalogscanscreen_modebutton",
+      "src_features_catalog_screens_catalogscanscreen_scanmode",
+      "src_features_catalog_screens_catalogscanscreen_styles",
+      "src_features_catalog_services_catalog_service",
+      "src_features_catalog_services_catalog_service_catalogphotoidentification",
+      "src_features_catalog_services_catalog_service_catalogsearchfilters",
+      "src_features_catalog_services_catalog_service_identifycatalogphoto",
+      "src_features_catalog_services_catalog_service_searchcatalog",
+      "src_stores_search_store",
+      "src_stores_search_store_spec",
+      "src_stores_search_store_state",
+      "src_stores_search_store_usesearchstore",
+      "src_types_api_producttype"
+    ],
+    "8": [
+      "src_app_product_id",
+      "src_components_ui_sectionheader",
+      "src_components_ui_sectionheader_sectionheader",
+      "src_components_ui_sectionheader_styles",
+      "src_features_catalog_screens_productdetailscreen",
+      "src_features_catalog_screens_productdetailscreen_fact",
+      "src_features_catalog_screens_productdetailscreen_productdetailscreen",
+      "src_features_catalog_screens_productdetailscreen_styles",
+      "src_features_catalog_services_catalog_service_getproduct",
+      "src_features_valuations_components_pricechart",
+      "src_features_valuations_components_pricechart_pricechart",
+      "src_features_valuations_services_valuation_service",
+      "src_features_valuations_services_valuation_service_pricepoint",
+      "src_features_valuations_services_valuation_service_valuationresult",
+      "src_features_valuations_services_valuation_service_valuationservice",
+      "src_types_api_valuation"
+    ],
+    "9": [
+      "src_app_tabs_profile",
+      "src_features_profile_screens_profilescreen",
+      "src_features_profile_screens_profilescreen_choice",
+      "src_features_profile_screens_profilescreen_currencies",
+      "src_features_profile_screens_profilescreen_languages",
+      "src_features_profile_screens_profilescreen_menurow",
+      "src_features_profile_screens_profilescreen_metric",
+      "src_features_profile_screens_profilescreen_money",
+      "src_features_profile_screens_profilescreen_profilescreen",
+      "src_features_profile_screens_profilescreen_settingsection",
+      "src_features_profile_screens_profilescreen_styles",
+      "src_features_profile_screens_profilescreen_themes",
+      "src_features_profile_screens_profilescreen_valuationsources",
+      "src_features_profile_services_profile_service_profileservice"
+    ],
+    "10": [
+      "ref_assets",
+      "ref_expo_env_d_ts",
+      "ref_expo_tsconfig_base",
+      "ref_expo_types_ts",
+      "ref_ts",
+      "ref_tsx",
+      "tsconfig",
+      "tsconfig_compileroptions",
+      "tsconfig_compileroptions_paths",
+      "tsconfig_compileroptions_strict",
+      "tsconfig_extends",
+      "tsconfig_include",
+      "tsconfig_paths_assets"
+    ],
+    "11": [
+      "expo_camera",
+      "expo_device",
+      "expo_image",
+      "package_dependencies",
+      "package_dependencies_expo_camera",
+      "package_dependencies_expo_device",
+      "package_dependencies_expo_image",
+      "package_dependencies_react_dom",
+      "package_dependencies_react_native",
+      "react_dom",
+      "react_native"
+    ],
+    "12": [
+      "scripts_reset_project",
+      "scripts_reset_project_exampledirpath",
+      "scripts_reset_project_fs",
+      "scripts_reset_project_movedirectories",
+      "scripts_reset_project_olddirs",
+      "scripts_reset_project_path",
+      "scripts_reset_project_readline",
+      "scripts_reset_project_rl",
+      "scripts_reset_project_root"
+    ],
+    "13": [
+      "eslint_config",
+      "eslint_config_defineconfig",
+      "eslint_config_expoconfig"
+    ],
+    "14": [
+      "expo",
+      "package_dependencies_expo"
+    ],
+    "15": [
+      "expo_apple_authentication",
+      "package_dependencies_expo_apple_authentication"
+    ],
+    "16": [
+      "expo_auth_session",
+      "package_dependencies_expo_auth_session"
+    ],
+    "17": [
+      "expo_constants",
+      "package_dependencies_expo_constants"
+    ],
+    "18": [
+      "expo_crypto",
+      "package_dependencies_expo_crypto"
+    ],
+    "19": [
+      "expo_dev_client",
+      "package_dependencies_expo_dev_client"
+    ],
+    "20": [
+      "expo_file_system",
+      "package_dependencies_expo_file_system"
+    ],
+    "21": [
+      "expo_font",
+      "package_dependencies_expo_font"
+    ],
+    "22": [
+      "expo_glass_effect",
+      "package_dependencies_expo_glass_effect"
+    ],
+    "23": [
+      "expo_image_picker",
+      "package_dependencies_expo_image_picker"
+    ],
+    "24": [
+      "expo_linking",
+      "package_dependencies_expo_linking"
+    ],
+    "25": [
+      "expo_network",
+      "package_dependencies_expo_network"
+    ],
+    "26": [
+      "expo_router",
+      "package_dependencies_expo_router"
+    ],
+    "27": [
+      "expo_secure_store",
+      "package_dependencies_expo_secure_store"
+    ],
+    "28": [
+      "expo_splash_screen",
+      "package_dependencies_expo_splash_screen"
+    ],
+    "29": [
+      "expo_status_bar",
+      "package_dependencies_expo_status_bar"
+    ],
+    "30": [
+      "expo_symbols",
+      "package_dependencies_expo_symbols"
+    ],
+    "31": [
+      "expo_system_ui",
+      "package_dependencies_expo_system_ui"
+    ],
+    "32": [
+      "expo_ui",
+      "package_dependencies_expo_ui"
+    ],
+    "33": [
+      "expo_vector_icons",
+      "package_dependencies_expo_vector_icons"
+    ],
+    "34": [
+      "expo_web_browser",
+      "package_dependencies_expo_web_browser"
+    ],
+    "35": [
+      "hookform_resolvers",
+      "package_dependencies_hookform_resolvers"
+    ],
+    "36": [
+      "package_dependencies_react",
+      "react"
+    ],
+    "37": [
+      "package_dependencies_react_hook_form",
+      "react_hook_form"
+    ],
+    "38": [
+      "package_dependencies_react_native_gesture_handler",
+      "react_native_gesture_handler"
+    ],
+    "39": [
+      "package_dependencies_react_native_reanimated",
+      "react_native_reanimated"
+    ],
+    "40": [
+      "package_dependencies_react_native_safe_area_context",
+      "react_native_safe_area_context"
+    ],
+    "41": [
+      "package_dependencies_react_native_screens",
+      "react_native_screens"
+    ],
+    "42": [
+      "package_dependencies_react_native_svg",
+      "react_native_svg"
+    ],
+    "43": [
+      "package_dependencies_react_native_web",
+      "react_native_web"
+    ],
+    "44": [
+      "package_dependencies_react_native_worklets",
+      "react_native_worklets"
+    ],
+    "45": [
+      "package_dependencies_shopify_flash_list",
+      "shopify_flash_list"
+    ],
+    "46": [
+      "package_dependencies_tanstack_react_query",
+      "tanstack_react_query"
+    ],
+    "47": [
+      "package_dependencies_zod",
+      "zod"
+    ],
+    "48": [
+      "package_dependencies_zustand",
+      "zustand"
+    ],
+    "49": [
+      "jest_setup"
+    ]
+  },
+  "cohesion": {
+    "0": 0.0694579681921454,
+    "1": 0.06964006259780908,
+    "2": 0.05632360471070148,
+    "3": 0.08065458796025717,
+    "4": 0.044444444444444446,
+    "5": 0.09365079365079365,
+    "6": 0.07142857142857142,
+    "7": 0.15789473684210525,
+    "8": 0.18333333333333332,
+    "9": 0.16483516483516483,
+    "10": 0.15384615384615385,
+    "11": 0.18181818181818182,
+    "12": 0.2222222222222222,
+    "13": 0.6666666666666666,
+    "14": 1.0,
+    "15": 1.0,
+    "16": 1.0,
+    "17": 1.0,
+    "18": 1.0,
+    "19": 1.0,
+    "20": 1.0,
+    "21": 1.0,
+    "22": 1.0,
+    "23": 1.0,
+    "24": 1.0,
+    "25": 1.0,
+    "26": 1.0,
+    "27": 1.0,
+    "28": 1.0,
+    "29": 1.0,
+    "30": 1.0,
+    "31": 1.0,
+    "32": 1.0,
+    "33": 1.0,
+    "34": 1.0,
+    "35": 1.0,
+    "36": 1.0,
+    "37": 1.0,
+    "38": 1.0,
+    "39": 1.0,
+    "40": 1.0,
+    "41": 1.0,
+    "42": 1.0,
+    "43": 1.0,
+    "44": 1.0,
+    "45": 1.0,
+    "46": 1.0,
+    "47": 1.0,
+    "48": 1.0,
+    "49": 1.0
+  },
+  "gods": [
+    {
+      "id": "src_theme_use_app_theme_useapptheme",
+      "label": "useAppTheme()",
+      "degree": 104
+    },
+    {
+      "id": "ref_react_native",
+      "label": "react-native",
+      "degree": 45
+    },
+    {
+      "id": "src_components_ui_apptext_apptext",
+      "label": "AppText()",
+      "degree": 35
+    },
+    {
+      "id": "src_theme_tokens_spacing",
+      "label": "spacing",
+      "degree": 33
+    },
+    {
+      "id": "src_services_api_client_api",
+      "label": "api()",
+      "degree": 27
+    },
+    {
+      "id": "ref_expo_router",
+      "label": "expo-router",
+      "degree": 26
+    },
+    {
+      "id": "src_stores_auth_store_useauthstore",
+      "label": "useAuthStore",
+      "degree": 25
+    },
+    {
+      "id": "src_theme_tokens_radius",
+      "label": "radius",
+      "degree": 25
+    },
+    {
+      "id": "ref_react",
+      "label": "react",
+      "degree": 21
+    },
+    {
+      "id": "src_components_ui_card_card",
+      "label": "Card()",
+      "degree": 20
+    }
+  ],
+  "surprises": [
+    {
+      "source": "FavoritesScreen()",
+      "target": "react",
+      "source_files": [
+        "src/features/favorites/screens/FavoritesScreen.tsx",
+        "package.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "TabsLayout()",
+      "target": "useAppTheme()",
+      "source_files": [
+        "src/app/(tabs)/_layout.tsx",
+        "src/theme/use-app-theme.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "bridges separate communities; peripheral node `TabsLayout()` unexpectedly reaches hub `useAppTheme()`"
+    },
+    {
+      "source": "AddTabScreen()",
+      "target": "useAppTheme()",
+      "source_files": [
+        "src/app/(tabs)/add.tsx",
+        "src/theme/use-app-theme.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "bridges separate communities; peripheral node `AddTabScreen()` unexpectedly reaches hub `useAppTheme()`"
+    },
+    {
+      "source": "Fact()",
+      "target": "useAppTheme()",
+      "source_files": [
+        "src/features/catalog/screens/ProductDetailScreen.tsx",
+        "src/theme/use-app-theme.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "bridges separate communities; peripheral node `Fact()` unexpectedly reaches hub `useAppTheme()`"
+    },
+    {
+      "source": "HomeSection()",
+      "target": "useAppTheme()",
+      "source_files": [
+        "src/features/home/screens/HomeScreen.tsx",
+        "src/theme/use-app-theme.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "bridges separate communities; peripheral node `HomeSection()` unexpectedly reaches hub `useAppTheme()`"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `dependencies` connect `Community 11` to `Community 4`, `Community 14`, `Community 15`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 21`, `Community 22`, `Community 23`, `Community 24`, `Community 25`, `Community 26`, `Community 27`, `Community 28`, `Community 29`, `Community 30`, `Community 31`, `Community 32`, `Community 33`, `Community 34`, `Community 35`, `Community 36`, `Community 37`, `Community 38`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 43`, `Community 44`, `Community 45`, `Community 46`, `Community 47`, `Community 48`?",
+      "why": "High betweenness centrality (0.387) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `useAppTheme()` connect `Community 1` to `Community 0`, `Community 2`, `Community 5`, `Community 7`, `Community 8`, `Community 9`?",
+      "why": "High betweenness centrality (0.360) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `FavoritesScreen()` connect `Community 0` to `Community 1`, `Community 36`?",
+      "why": "High betweenness centrality (0.348) - this node is a cross-community bridge."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `name`, `slug`, `version` to the rest of the system?",
+      "why": "193 weakly-connected nodes found - possible documentation gaps or missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 0` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.0694579681921454 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 1` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.06964006259780908 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 2` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.05632360471070148 - nodes in this community are weakly interconnected."
+    }
+  ]
+}

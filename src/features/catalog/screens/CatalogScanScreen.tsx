@@ -12,7 +12,12 @@ import { radius, spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/use-app-theme";
 import type { Product } from "@/types/api";
 import { PhotoMatchesSheet } from "../components/PhotoMatchesSheet";
-import { identifyCatalogPhoto, resolveCatalogBarcode, type CatalogPhotoIdentification } from "../services/catalog-service";
+import {
+  identifyCatalogPhoto,
+  linkBrickEconomyReference,
+  resolveCatalogBarcode,
+  type CatalogPhotoIdentification,
+} from "../services/catalog-service";
 
 type ScanMode = "barcode" | "photo";
 
@@ -93,7 +98,7 @@ export function CatalogScanScreen() {
     }
   };
 
-  const selectPhotoMatch = (product: Product) => {
+  const selectPhotoMatch = async (product: Product) => {
     const productId = typeof product.id === "string" ? product.id.trim() : "";
     if (!productId || productId === "undefined" || productId === "null") {
       Alert.alert(
@@ -102,8 +107,26 @@ export function CatalogScanScreen() {
       );
       return;
     }
-    setPhotoResult(null);
-    setCapturedPhotoUri(null);
+
+    const result = photoResult;
+    setProcessing(true);
+    try {
+      if (
+        result?.type === "MINIFIGURE" &&
+        result.confidence === "HIGH" &&
+        result.brickEconomyItemNumber
+      ) {
+        await linkBrickEconomyReference(productId, result.brickEconomyItemNumber);
+      }
+    } catch (error) {
+      if (__DEV__) {
+        console.warn("[catalog-scan] No se pudo enlazar la referencia BrickEconomy", error);
+      }
+    } finally {
+      setPhotoResult(null);
+      setCapturedPhotoUri(null);
+      setProcessing(false);
+    }
     router.replace({ pathname: "/inventory/add", params: { productId } } as never);
   };
 

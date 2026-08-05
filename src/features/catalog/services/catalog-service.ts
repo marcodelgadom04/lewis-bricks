@@ -58,6 +58,7 @@ export type CatalogPhotoIdentification = {
   queries: string[];
   type?: ProductType;
   confidence: "HIGH" | "MEDIUM" | "LOW";
+  brickEconomyItemNumber?: string;
   note?: string;
   matches: Product[];
   providersUnavailable?: string[];
@@ -177,4 +178,14 @@ export async function identifyCatalogPhoto(uri: string) {
     });
   }
   return body.data;
+}
+
+export function linkBrickEconomyReference(productId: string, brickEconomyItemNumber: string) {
+  return api<Product>(
+    `/catalog/products/${encodeURIComponent(productId)}/brickeconomy-reference`,
+    {
+      method: "POST",
+      body: JSON.stringify({ brickEconomyItemNumber }),
+    },
+  );
 }
