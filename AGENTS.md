@@ -96,6 +96,12 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 - Aviso legal obligatorio de BrickLink en Perfil (no quitarlo).
 - `EXPO_PUBLIC_*` es público: nunca pongas llaves secretas en el frontend.
 
+## 11. Marca e ícono
+
+- Ícono: las iniciales **LB** hechas con bloques vistos desde arriba (L ámbar, B papel, fondo tinta). Fuente: `design/brand/brand.py`.
+- Regenerar: `cd design/brand && python3 brand.py svg && ./render.sh`, copiar `png/` a `assets/` y reconstruir la app nativa (el ícono de inicio solo cambia con un build).
+- Prohibido usar el nombre o logotipo de LEGO, el rojo de su marca, la silueta de minifigura o letras en los studs.
+
 ## 10. Comandos
 
 ```bash
