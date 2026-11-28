@@ -1,0 +1,434 @@
+import React from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
+import { Image } from 'expo-image';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/theme/theme';
+import { type as typeScale, radius, touch } from '@/theme/tokens';
+import { Icons, type IconName } from './icons';
+import type { Copy, Item, Collector, Post, PublicCopy } from '@/api/types';
+
+export const MIN_TOUCH = Platform.OS === 'android' ? touch.android : touch.ios;
+export const mxn = (v: number | null | undefined) => (v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Math.round(v)));
+export const LBL: Record<string, string> = { nuevo: 'Nuevo', usado: 'Usado', sellado: 'Sellado', armado: 'Armado', desarmado: 'Desarmado', completo: 'Completo', incompleto: 'Incompleto', 'sin revisar': 'Sin revisar' };
+export const TYPE_L = { set: 'Set', fig: 'Minifigura', part: 'Pieza' } as const;
+export const displayName = (i: Item) => i.nameEs ?? i.name;
+export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
+
+// ---------- Texto ----------
+type Variant = keyof typeof typeScale;
+export function T({ v = 'body', color, style, children, lines, center, ...rest }: { v?: Variant; color?: string; style?: TextStyle | TextStyle[]; children: React.ReactNode; lines?: number; center?: boolean } & React.ComponentProps<typeof Text>) {
+  const { c } = useTheme();
+  const s = typeScale[v] as any;
+  const { maxScale, numberOfLines, ...ts } = s;
+  const muted = v === 'caption' || v === 'label' || v === 'currency';
+  return <Text maxFontSizeMultiplier={maxScale} numberOfLines={lines ?? numberOfLines} style={[ts, { color: color ?? (muted ? c.text2 : c.text) }, center && { textAlign: 'center' }, style]} {...rest}>{children}</Text>;
+}
+export function Icon({ name, size = 24, color }: { name: IconName; size?: 20 | 24 | 28; color?: string }) {
+  const { c } = useTheme(); const I = Icons[name]; return <I size={size} color={color ?? c.text} />;
+}
+
+// ---------- Superficie de vidrio: Liquid Glass (iOS 26) · vidrio propio (Android/web) · opaco ----------
+export function Glass({ style, children, radius: r = 32 }: { style?: ViewStyle; children: React.ReactNode; radius?: number }) {
+  const { c, mode, reduceTransparency } = useTheme();
+  if (Platform.OS === 'ios' && !reduceTransparency && isLiquidGlassAvailable()) {
+    return <GlassView glassEffectStyle="regular" isInteractive style={[{ borderRadius: r, overflow: 'hidden' }, style]}>{children}</GlassView>;
+  }
+  const translucent = !reduceTransparency;
+  const web: any = Platform.OS === 'web' && translucent ? { backdropFilter: 'blur(22px) saturate(1.7)', WebkitBackdropFilter: 'blur(22px) saturate(1.7)' } : null;
+  return (
+    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: translucent ? (mode === 'dark' ? 'rgba(36,40,44,0.86)' : 'rgba(255,255,255,0.80)') : c.surface,
+      borderWidth: StyleSheet.hairlineWidth, borderColor: mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(18,20,22,0.10)' }, web, style]}>
+      {translucent && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)' }} />}
+      {children}
+    </View>
+  );
+}
+
+// ---------- Botones ----------
+export function Btn({ label, onPress, variant = 'primary', icon, loading, disabled, style, accessibilityLabel }: { label: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; icon?: IconName; loading?: boolean; disabled?: boolean; style?: ViewStyle; accessibilityLabel?: string }) {
+  const { c } = useTheme();
+  const bg = variant === 'primary' ? c.selBg : variant === 'danger' ? c.error : 'transparent';
+  const fg = variant === 'primary' ? c.selFg : variant === 'danger' ? '#FFFFFF' : c.text;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading}
+      onPress={() => { tap(); onPress?.(); }}
+      style={({ pressed }) => [{ minHeight: touch.primaryButton, borderRadius: Platform.OS === 'android' ? 26 : radius.field, backgroundColor: bg, borderWidth: variant === 'secondary' ? 1 : 0, borderColor: c.border,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }, style]}>
+      {loading ? <ActivityIndicator color={fg} /> : <>{icon && <Icon name={icon} color={fg} size={20} />}<T v="callout" color={fg} style={{ fontWeight: '600' }}>{label}</T></>}
+    </Pressable>
+  );
+}
+export function IconBtn({ name, onPress, label, active, style, size = 24 }: { name: IconName; onPress: () => void; label: string; active?: boolean; style?: ViewStyle; size?: 20 | 24 | 28 }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={() => { tap(); onPress(); }} hitSlop={4}
+      style={({ pressed }) => [{ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: Platform.OS === 'android' ? MIN_TOUCH / 2 : 12, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: active ? c.selBg : pressed ? c.selSoft : 'transparent', borderWidth: active === undefined ? 0 : 1, borderColor: active ? c.selBg : c.border }, style]}>
+      <Icon name={name} size={size} color={active ? c.selFg : c.text} />
+    </Pressable>
+  );
+}
+
+// ---------- Foto con retícula y código ----------
+export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card, showReticle = true }: { item?: Item; uri?: string | null; size?: number; ratio?: number; code?: string | null; rounded?: number; showReticle?: boolean }) {
+  const { c } = useTheme();
+  const src = uri ?? item?.imgUrl;
+  const corner = (pos: ViewStyle) => <View pointerEvents="none" style={[{ position: 'absolute', width: 14, height: 14, borderColor: 'rgba(255,255,255,0.95)' }, pos]} />;
+  return (
+    <View style={[{ backgroundColor: c.photoBg, borderRadius: rounded, overflow: 'hidden' }, size ? { width: size, height: size } : { width: '100%', aspectRatio: ratio }]}>
+      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} accessibilityIgnoresInvertColors />
+        : <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Icon name={item?.type === 'fig' ? 'fig' : item?.type === 'part' ? 'part' : 'set'} size={28} color={c.text2} /></View>}
+      {showReticle && !size && <>{corner({ top: 10, left: 10, borderTopWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ top: 10, right: 10, borderTopWidth: 1.5, borderRightWidth: 1.5 })}{corner({ bottom: 10, left: 10, borderBottomWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ bottom: 10, right: 10, borderBottomWidth: 1.5, borderRightWidth: 1.5 })}</>}
+      {code ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: c.codeBg, borderRadius: radius.code, paddingHorizontal: 8, paddingVertical: 3 }}><T v="code" color={c.codeFg} style={{ fontSize: 13 }}>{code}</T></View> : null}
+    </View>
+  );
+}
+
+export function Price({ value, lg, label }: { value: number | null | undefined; lg?: boolean; label?: string }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}><T v={lg ? 'priceLg' : 'price'}>{mxn(value)}</T>{value != null && <T v="currency">MXN</T>}{label ? <T v="caption">{label}</T> : null}</View>;
+}
+export function Tag({ text, tone }: { text: string; tone?: 'ok' | 'warn' }) {
+  const { c } = useTheme();
+  return <View style={{ backgroundColor: tone === 'ok' ? c.successBg : tone === 'warn' ? c.errorBg : c.surface2, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2 }}><T v="caption" color={tone === 'ok' ? c.success : tone === 'warn' ? c.error : c.text} style={{ fontSize: 11.5, fontWeight: '600' }}>{text}</T></View>;
+}
+export function copyTags(cp: Pick<Copy, 'type' | 'condition' | 'presentation' | 'integrity' | 'quantity'>) {
+  const t: { text: string; tone?: 'ok' | 'warn' }[] = [{ text: LBL[cp.condition] }];
+  if (cp.type === 'part') t.push({ text: `× ${cp.quantity}` });
+  if (cp.presentation) t.push({ text: LBL[cp.presentation] });
+  if (cp.integrity) t.push({ text: cp.type === 'fig' ? { completo: 'Completa', incompleto: 'Incompleta', 'sin revisar': 'Sin revisar' }[cp.integrity] : LBL[cp.integrity], tone: cp.integrity === 'incompleto' ? 'warn' : cp.integrity === 'completo' ? 'ok' : undefined });
+  return t;
+}
+export const Tags = ({ tags }: { tags: { text: string; tone?: 'ok' | 'warn' }[] }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>{tags.map((t, i) => <Tag key={i} {...t} />)}</View>;
+
+// ---------- Controles ----------
+export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} onPress={() => { tap(); onPress(); }}
+      style={({ pressed }) => ({ minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: Platform.OS === 'android' ? 8 : 10, borderWidth: 1, borderColor: selected ? c.selBg : c.border, backgroundColor: selected ? c.selBg : c.surface,
+        flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      {icon && <Icon name={icon} size={20} color={selected ? c.selFg : c.text} />}<T v="callout" color={selected ? c.selFg : c.text}>{label}</T>
+    </Pressable>
+  );
+}
+export function Segmented<V extends string>({ value, options, onChange, label }: { value: V; options: [V, string][]; onChange: (v: V) => void; label: string }) {
+  const { c } = useTheme();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+      {options.map(([v, l]) => (
+        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: value === v }} onPress={() => { tap(); onChange(v); }}
+          style={{ flex: 1, minHeight: MIN_TOUCH, borderRadius: Platform.OS === 'android' ? 21 : 9, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.surface : 'transparent' }}>
+          <T v="callout" color={value === v ? c.text : c.text2} style={{ fontWeight: '600' }}>{l}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+export function ViewToggle({ value, onChange }: { value: 'grid' | 'list'; onChange: (v: 'grid' | 'list') => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+      {(['grid', 'list'] as const).map((v) => (
+        <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === 'grid' ? 'Ver en cuadrícula' : 'Ver en lista'} accessibilityState={{ selected: value === v }} onPress={() => { tap(); onChange(v); }}
+          style={{ width: 40, height: MIN_TOUCH - 6, borderRadius: Platform.OS === 'android' ? 21 : 9, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.surface : 'transparent' }}>
+          <Icon name={v} size={20} color={value === v ? c.text : c.text2} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+export function ChoiceGroup<V extends string>({ label, value, options, onChange, error }: { label: string; value: V | null; options: [V, string, string?][]; onChange: (v: V) => void; error?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ marginTop: 18 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <T v="label" style={{ marginBottom: 8 }}>{label}</T>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {options.map(([v, l, sub]) => {
+          const on = value === v;
+          return (
+            <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { tap(); onChange(v); }}
+              style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: on ? c.selBg : error && !value ? c.error : c.border, backgroundColor: on ? c.selBg : c.bg,
+                alignItems: 'center', justifyContent: 'center', paddingVertical: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <T v="callout" color={on ? c.selFg : c.text} style={{ fontWeight: '600' }}>{l}</T>
+              {sub ? <T v="caption" color={on ? c.selFg : c.text2} style={{ fontSize: 11.5 }}>{sub}</T> : null}
+              {on && <View style={{ position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />}
+            </Pressable>
+          );
+        })}
+      </View>
+      {error && !value ? <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, alignItems: 'center' }} accessibilityRole="alert"><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error}>Elige una opción</T></View> : null}
+    </View>
+  );
+}
+export function CheckChip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => { tap(); onPress(); }}
+      style={{ minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.bg, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Icon name={on ? 'check' : icon ?? 'tag'} size={20} color={on ? c.selFg : c.text} /><T v="callout" color={on ? c.selFg : c.text}>{label}</T>
+    </Pressable>
+  );
+}
+export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
+  const { c } = useTheme();
+  const b = (d: number, name: IconName, l: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={l} disabled={d < 0 ? value <= min : value >= max} onPress={() => { tap(); onChange(Math.max(min, Math.min(max, value + d))); }}
+      style={{ width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', opacity: (d < 0 ? value <= min : value >= max) ? 0.3 : 1 }}><Icon name={name} size={20} /></Pressable>
+  );
+  return <View accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.border, borderRadius: 12, backgroundColor: c.bg }}>{b(-1, 'minus', 'Menos')}<T v="price" style={{ minWidth: 48, textAlign: 'center' }}>{value}</T>{b(1, 'plus', 'Más')}</View>;
+}
+export function SwitchRow({ label, sub, value, onChange, disabled }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value, disabled: !!disabled }} accessibilityLabel={label} disabled={disabled} onPress={() => { tap(); onChange(!value); }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, opacity: disabled ? 0.4 : 1 }}>
+      <View style={{ flex: 1 }}><T v="callout">{label}</T>{sub ? <T v="caption">{sub}</T> : null}</View>
+      <Switch value={value} onValueChange={(v) => { tap(); onChange(v); }} disabled={disabled} trackColor={{ true: c.text, false: c.surface2 }} thumbColor={Platform.OS === 'android' ? (value ? c.bg : '#FFFFFF') : undefined} {...(Platform.OS === 'web' ? { activeThumbColor: c.bg, activeTrackColor: c.text } as any : {})} importantForAccessibility="no" />
+    </Pressable>
+  );
+}
+export function Row({ icon, label, value, onPress, danger }: { icon: IconName; label: string; value?: string; onPress?: () => void; danger?: boolean }) {
+  const { c } = useTheme();
+  const body = <>
+    <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} color={danger ? c.error : c.text} /></View>
+    <T v="callout" color={danger ? c.error : c.text} style={{ flex: 1 }}>{label}</T>
+    {value ? <T v="caption">{value}</T> : null}
+    {onPress && !danger ? <Icon name="chev" size={20} color={c.text2} /> : null}
+  </>;
+  const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 54, paddingHorizontal: 14 };
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [st, pressed && { backgroundColor: c.selSoft }]}>{body}</Pressable> : <View style={st}>{body}</View>;
+}
+export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+  const { c } = useTheme();
+  const kids = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View style={{ marginTop: 22 }}>
+      {title ? <T v="label" style={{ marginBottom: 8, marginLeft: 4 }}>{title}</T> : null}
+      <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.card, overflow: 'hidden' }}>
+        {kids.map((k, i) => <View key={i} style={i < kids.length - 1 ? { borderBottomWidth: 1, borderBottomColor: c.border } : null}>{k}</View>)}
+      </View>
+    </View>
+  );
+}
+export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+  const ini = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontFamily: 'Sora_600SemiBold', fontSize: size * 0.36 }}>{ini}</Text></View>;
+}
+export function SearchField({ value, onChange, placeholder, onCamera, autoFocus, compact }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; autoFocus?: boolean; compact?: boolean }) {
+  const { c } = useTheme();
+  const [focus, setFocus] = React.useState(false);
+  const h = compact ? MIN_TOUCH : 52;
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, flex: compact ? 1 : undefined }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: h, paddingLeft: 14, paddingRight: 4, borderRadius: compact && Platform.OS === 'android' ? 24 : compact ? 12 : 14, backgroundColor: c.surface, borderWidth: 1, borderColor: focus ? c.text : c.border }}>
+        <Icon name="search" size={compact ? 20 : 24} color={c.text2} />
+        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+          onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} accessibilityLabel={placeholder}
+          style={{ flex: 1, minHeight: h - 4, color: c.text, fontFamily: 'IBMPlexSans_500Medium', fontSize: compact ? 15 : 17, outlineStyle: 'none' } as any} />
+        {value ? <IconBtn name="close" size={20} label="Borrar búsqueda" onPress={() => onChange('')} /> : null}
+      </View>
+      {onCamera ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Escanear con la cámara" onPress={() => { tap(); onCamera(); }}
+          style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 14, backgroundColor: c.selBg, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+          <Icon name="camera" color={c.selFg} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- Tarjetas y filas ----------
+export function CatalogCard({ item, owned, onOpen, onAdd }: { item: Item; owned: number; onOpen: () => void; onAdd: () => void }) {
+  const { c } = useTheme();
+  const meta = item.type === 'set' ? `${item.theme} · ${item.year ?? '—'} · ${(item.pieces ?? 0).toLocaleString('es-MX')} piezas · ${item.minifigCount} minifiguras` : item.type === 'fig' ? `Minifigura · ${item.theme || 'Sin tema'} · ${item.year ?? '—'}` : `Pieza${item.color ? ' · ' + item.color : ''}`;
+  return (
+    <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.card, overflow: 'hidden', marginBottom: 14 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${displayName(item)}, código ${item.code}. Ver ficha`} onPress={onOpen}>
+        <Photo item={item} ratio={4 / 3} rounded={0} code={item.code} />
+        <View style={{ padding: 14, paddingBottom: 4, gap: 4 }}>
+          <T v="headline">{displayName(item)}</T>
+          {item.nameEs ? <T v="caption">{item.name}</T> : null}
+          <T v="caption">{meta}</T>
+          {owned ? <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: c.successBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}><Icon name="check" size={20} color={c.success} /><T v="caption" color={c.success} style={{ fontWeight: '600' }}>Tienes {owned}</T></View> : null}
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Añadir ${displayName(item)} a mi colección`} onPress={() => { tap(); onAdd(); }}
+        style={({ pressed }) => ({ margin: 10, minHeight: 48, borderRadius: 12, backgroundColor: c.selBg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Icon name="plus" color={c.selFg} /><T v="callout" color={c.selFg} style={{ fontWeight: '600' }}>{owned ? 'Añadir otro ejemplar' : 'Añadir a mi colección'}</T>
+      </Pressable>
+    </View>
+  );
+}
+export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y }: { item: Item; title: string; sub?: string; warn?: boolean; badge?: string; owned?: boolean; onPress: () => void; a11y?: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? `${title}, código ${item.code}`} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <View>
+        <Photo item={item} code={item.code} />
+        {warn ? <View style={{ position: 'absolute', top: 10, right: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="alert" size={20} color={c.error} /></View> : null}
+        {owned ? <View style={{ position: 'absolute', top: 10, right: 10, width: 24, height: 24, borderRadius: 12, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={20} color="#FFFFFF" /></View> : null}
+        {badge ? <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: c.codeBg, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 }}><T v="code" color={c.codeFg} style={{ fontSize: 12 }}>{badge}</T></View> : null}
+      </View>
+      <T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T>
+      {sub ? <T v="caption" lines={1}>{sub}</T> : null}
+    </Pressable>
+  );
+}
+export function copySub(cp: Copy) {
+  if (cp.type === 'part') return `${LBL[cp.condition]} · × ${cp.quantity}`;
+  if (cp.type === 'fig') return `${LBL[cp.condition]} · acc. ${cp.accessoriesHave?.length ?? 0}`;
+  return `${LBL[cp.condition]}${cp.presentation ? ' · ' + LBL[cp.presentation] : ''}`;
+}
+export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void }) {
+  const { c } = useTheme();
+  const it = cp.item;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${TYPE_L[cp.type]} ${displayName(it)}, código ${it.code}, valuación ${mxn(cp.valuation.amount)}`} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
+      <Photo item={it} size={64} rounded={10} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(it)}</T>
+        <T v="code">{it.code}</T>
+        <Tags tags={copyTags(cp)} />
+        {cp.type === 'set' && it.minifigCount ? <T v="caption">{cp.minifigsHave?.length ?? 0}/{it.minifigCount} minifiguras</T> : null}
+        {cp.integrity === 'incompleto' && cp.type === 'set' ? <View style={{ flexDirection: 'row', gap: 4 }}><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error} style={{ flex: 1 }}>{cp.missing ? `Faltan: ${cp.missing}` : 'Faltantes sin anotar'}</T></View> : null}
+        {cp.type === 'fig' && cp.details ? <T v="caption">{cp.details}</T> : null}
+      </View>
+      <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(cp.valuation.amount)}</T><T v="caption">valuación</T></View>
+    </Pressable>
+  );
+}
+export function TypeTile({ icon, count, label, on, onPress }: { icon: IconName; count: number; label: string; on: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${count} ${label}${on ? ', filtro activo' : ''}`} onPress={() => { tap(); onPress(); }}
+      style={({ pressed }) => ({ flex: 1, minHeight: 84, borderRadius: 16, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.surface, padding: 12, justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Icon name={icon} size={20} color={on ? c.selFg : c.text} />
+      <View><T v="price" color={on ? c.selFg : c.text} style={{ fontSize: 22 }}>{count}</T><T v="caption" color={on ? c.selFg : c.text2}>{label}</T></View>
+    </Pressable>
+  );
+}
+export function ThemeFolder({ theme, items, total, onPress }: { theme: string; items: Copy[]; total: number; onPress: () => void }) {
+  const { c } = useTheme();
+  const ph = items.slice(0, 4);
+  const s = items.filter((i) => i.type === 'set').length, f = items.filter((i) => i.type === 'fig').length, p = items.filter((i) => i.type === 'part').length;
+  const meta = [s && `${s} ${s === 1 ? 'set' : 'sets'}`, f && `${f} minifig.`, p && `${p} ${p === 1 ? 'lote' : 'lotes'}`].filter(Boolean).join(' · ');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${theme}: ${items.length} ejemplares, ${meta}`} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 3, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <View style={{ aspectRatio: 1, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: c.surface2, flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginBottom: 5 }}>
+        {ph.map((cp) => <View key={cp.cid} style={{ flexBasis: ph.length === 1 ? '100%' : '48.5%', flexGrow: 1, height: ph.length <= 2 ? '100%' : '48.5%', backgroundColor: c.photoBg }}>{cp.item.imgUrl ? <Image source={{ uri: cp.item.imgUrl }} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}</View>)}
+        {items.length > 4 ? <View style={{ position: 'absolute', right: 8, bottom: 8, backgroundColor: c.codeBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}><T v="code" color={c.codeFg} style={{ fontSize: 12 }}>+{items.length - 4}</T></View> : null}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><T v="callout" style={{ fontWeight: '600', flex: 1 }} lines={1}>{theme}</T><View style={{ backgroundColor: c.selBg, borderRadius: 6, paddingHorizontal: 7 }}><T v="code" color={c.selFg} style={{ fontSize: 12 }}>{items.length}</T></View></View>
+      <T v="caption" lines={1}>{meta}</T>
+      <T v="caption">{mxn(total)} MXN</T>
+    </Pressable>
+  );
+}
+export function CheckRow({ item, title, sub, on, onPress, readOnly }: { item: Item | null; title: string; sub: string; on: boolean; onPress?: () => void; readOnly?: boolean }) {
+  const { c } = useTheme();
+  const content = <>
+    <View style={{ opacity: on || readOnly ? 1 : 0.45 }}>{item ? <Photo item={item} size={48} rounded={9} /> : <View style={{ width: 48, height: 48, borderRadius: 9, backgroundColor: c.photoBg }} />}</View>
+    <View style={{ flex: 1 }}><T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T><T v="caption" lines={1}>{sub}</T></View>
+    {readOnly ? <T v="caption" color={on ? c.success : c.error} style={{ fontWeight: '600' }}>{on ? 'La tengo' : 'Falta'}</T>
+      : <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={20} color={c.selFg} /> : null}</View>}
+  </>;
+  const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 60, padding: 6, paddingRight: 10, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: readOnly ? c.surface : c.bg, marginBottom: 6 };
+  return onPress ? <Pressable accessibilityRole={readOnly ? 'button' : 'checkbox'} accessibilityState={{ checked: on }} accessibilityLabel={title} onPress={() => { tap(); onPress(); }} style={st}>{content}</Pressable> : <View style={st}>{content}</View>;
+}
+export function CollectorRow({ col, onPress, me }: { col: Collector; onPress: () => void; me?: boolean }) {
+  const { c } = useTheme();
+  const label = `${col.counts.sets} ${col.counts.sets === 1 ? 'set' : 'sets'}${col.counts.minifigs ? ` · ${col.counts.minifigs} minifiguras` : ''}`;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${col.name}, ${label}. Ver colección`} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
+      <Avatar name={col.name} color={col.avatarColor} size={48} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="callout" style={{ fontWeight: '600' }}>{col.name}{me ? '  (tú)' : ''}</T><T v="caption">{label}</T>
+        <View style={{ flexDirection: 'row', marginTop: 4 }}>{col.preview.map((p) => <View key={p.id} style={{ marginRight: -6, borderWidth: 2, borderColor: c.surface, borderRadius: 9 }}><Photo item={p} size={30} rounded={7} /></View>)}</View>
+      </View>
+      <Icon name="chev" size={20} color={c.text2} />
+    </Pressable>
+  );
+}
+export function PostCard({ post, onAuthor, onItem }: { post: Post; onAuthor: () => void; onItem: () => void }) {
+  const { c } = useTheme();
+  const ago = timeAgo(post.createdAt);
+  const label = `${post.author.counts.sets} ${post.author.counts.sets === 1 ? 'set' : 'sets'}${post.author.counts.minifigs ? ` · ${post.author.counts.minifigs} minifiguras` : ''}`;
+  return (
+    <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 18, overflow: 'hidden', marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, gap: 10 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Abrir perfil de ${post.author.name}, ${label}`} onPress={onAuthor} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
+          <Avatar name={post.author.name} color={post.author.avatarColor} /><View><T v="callout" style={{ fontWeight: '600' }}>{post.author.name}</T><T v="caption">{label}</T></View>
+        </Pressable>
+        <T v="caption">{ago}</T>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Ver ficha de ${displayName(post.item)}`} onPress={onItem}><Photo item={post.item} ratio={4 / 3} rounded={0} code={post.item.code} /></Pressable>
+      <View style={{ padding: 14, gap: 10 }}>
+        {post.note ? <T>{post.note}</T> : null}
+        {post.state ? <Tags tags={copyTags({ type: post.item.type, condition: post.state.condition, presentation: post.state.presentation ?? undefined, integrity: post.state.integrity ?? undefined })} /> : null}
+        <Pressable accessibilityRole="button" onPress={onItem} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.surface2, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          <Icon name={post.item.type === 'fig' ? 'fig' : 'set'} size={20} /><T v="code">{post.item.code}</T><T v="callout" lines={1} style={{ flexShrink: 1 }}>{displayName(post.item)}</T>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+export function publicSub(pc: PublicCopy) { return pc.condition ? `${LBL[pc.condition]}${pc.presentation ? ' · ' + LBL[pc.presentation] : ''}` : pc.item.theme; }
+export function timeAgo(iso: string) {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`; if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  const d = Math.round(s / 86400); return d === 1 ? 'ayer' : `hace ${d} días`;
+}
+
+// ---------- Estructura ----------
+export function Screen({ children, scroll = true, tabs = true, refresh, ...rest }: { children: React.ReactNode; scroll?: boolean; tabs?: boolean; refresh?: React.ReactElement } & ScrollViewProps) {
+  const { c } = useTheme(); const ins = useSafeAreaInsets();
+  const pad = { paddingTop: ins.top + 8, paddingHorizontal: 16, paddingBottom: (tabs ? 110 : 32) + ins.bottom };
+  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
+  return <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={pad} keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>;
+}
+export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: React.ReactNode }) {
+  const { c } = useTheme();
+  return <View style={{ alignItems: 'center', gap: 10, padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border, borderRadius: 16, marginTop: 16 }}><Icon name={icon} size={28} color={c.text2} /><T v="headline" center>{title}</T>{body ? <T v="caption" center>{body}</T> : null}{action}</View>;
+}
+export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { c } = useTheme();
+  return <View accessibilityRole="alert" style={{ backgroundColor: c.errorBg, borderRadius: 12, padding: 12, gap: 8, marginTop: 12 }}><View style={{ flexDirection: 'row', gap: 8 }}><Icon name="alert" color={c.error} /><T color={c.error} style={{ flex: 1 }}>{message}</T></View>{onRetry ? <Btn label="Reintentar" variant="secondary" icon="retry" onPress={onRetry} /> : null}</View>;
+}
+export function Loading() { const { c } = useTheme(); return <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={c.text} /></View>; }
+export function SplitLabel({ icon, label }: { icon?: IconName; label: string }) {
+  const { c } = useTheme();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 8 }}>{icon ? <Icon name={icon} size={20} color={c.text2} /> : null}<T v="label">{label}</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>;
+}
+export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
+  const { c } = useTheme();
+  return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
+}
+export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
+  const { c } = useTheme(); const [f, setF] = React.useState(false);
+  return (
+    <View style={{ marginTop: 18, gap: 6 }}>
+      <T v="label">{label}</T>
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
+        onFocus={() => setF(true)} onBlur={() => setF(false)} accessibilityLabel={label}
+        style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />
+      {hint ? <T v="caption">{hint}</T> : null}
+    </View>
+  );
+}
+
+/** Tarjeta seleccionable (contador) o fila pulsable. */
+export function Pressable2({ children, on, onPress, label, row }: { children: React.ReactNode; on?: boolean; onPress: () => void; label: string; row?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on }} onPress={onPress}
+      style={({ pressed }) => row
+        ? { flexDirection: 'row', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8, alignItems: 'center' }
+        : { flex: 1, minHeight: 64, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.surface, transform: [{ scale: pressed ? 0.97 : 1 }] }}>
+      {children}
+    </Pressable>
+  );
+}

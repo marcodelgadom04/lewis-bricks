@@ -1,71 +1,41 @@
 {
   "expo": {
     "name": "Lewis Bricks",
-    "slug": "bricks",
-    "version": "1.0.0",
+    "slug": "lewis-bricks",
+    "scheme": "lewisbricks",
+    "version": "2.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "bricks",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "ios": {
-      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.marcodelgadom04.bricks",
-      "usesAppleSignIn": true,
-      "appleTeamId": "WP7KZQFX62",
+      "supportsTablet": false,
       "infoPlist": {
+        "NSCameraUsageDescription": "Lewis Bricks usa la cámara para identificar sets y minifiguras.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#2563EB",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false,
       "package": "com.marcodelgadom04.bricks",
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
-      ]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/monochrome-icon.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "permissions": ["android.permission.CAMERA"]
     },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
+    "web": { "bundler": "metro", "favicon": "./assets/favicon.png", "output": "single" },
     "plugins": [
       "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#2563EB",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
-        }
-      ],
+      "expo-font",
       "expo-secure-store",
       "expo-image",
-      "expo-web-browser",
-      "expo-apple-authentication",
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Permite que Lewis Bricks use la cámara para identificar piezas, cajas y códigos de barras."
-        }
-      ],
-      "@react-native-community/datetimepicker"
+      ["expo-camera", { "cameraPermission": "Lewis Bricks usa la cámara para identificar sets y minifiguras.", "recordAudioAndroid": false }],
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#15181B" }],
+      "expo-status-bar"
     ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    },
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "5061b43d-7525-49b0-b6f8-71886f1a7fa1"
-      }
-    },
-    "owner": "marcodelgadom04"
+    "experiments": { "typedRoutes": false }
   }
 }

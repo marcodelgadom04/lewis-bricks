@@ -1,0 +1,70 @@
+import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { useFonts, Sora_500Medium, Sora_600SemiBold } from '@expo-google-fonts/sora';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
+import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from '@/theme/theme';
+import { useAuth } from '@/store/auth';
+import { useMe } from '@/api/hooks';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+
+function Gate() {
+  const { token, ready } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+  useEffect(() => {
+    if (!ready) return;
+    const inAuth = segments[0] === 'login';
+    if (!token && !inAuth) router.replace('/login');
+    else if (token && inAuth) router.replace('/');
+  }, [token, ready, segments]);
+  return null;
+}
+
+function Nav() {
+  const { c, mode } = useTheme();
+  useEffect(() => { SystemUI.setBackgroundColorAsync(c.bg).catch(() => {}); }, [c.bg]);
+  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [0.92], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
+  return (
+    <>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Gate />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default' }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="item/[id]" />
+        <Stack.Screen name="copy/[cid]" />
+        <Stack.Screen name="user/[username]" />
+        <Stack.Screen name="camara" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#0A0B0C' } }} />
+        <Stack.Screen name="registrar/[id]" options={sheet} />
+        <Stack.Screen name="filtros" options={{ ...sheet, sheetAllowedDetents: [0.75] }} />
+        <Stack.Screen name="publicar" options={sheet} />
+        <Stack.Screen name="editar-perfil" options={sheet} />
+      </Stack>
+    </>
+  );
+}
+
+function Themed() {
+  const me = useMe();
+  const s = me.data?.settings;
+  return <ThemeProvider pref={s?.theme ?? 'system'} accent={s?.accent ?? 'ambar'}><Nav /></ThemeProvider>;
+}
+
+export default function Root() {
+  const load = useAuth((s) => s.load);
+  const ready = useAuth((s) => s.ready);
+  const [fonts] = useFonts({ Sora_500Medium, Sora_600SemiBold, IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold });
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (fonts && ready) SplashScreen.hideAsync().catch(() => {}); }, [fonts, ready]);
+  if (!fonts || !ready) return null;
+  return <SafeAreaProvider><QueryClientProvider client={qc}><Themed /></QueryClientProvider></SafeAreaProvider>;
+}

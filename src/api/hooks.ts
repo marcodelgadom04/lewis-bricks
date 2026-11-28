@@ -1,0 +1,57 @@
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { api } from './client';
+import type { CollectionResponse, Collector, Copy, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
+import { useAuth } from '@/store/auth';
+
+export const useMe = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['me'], queryFn: () => api<User>('/me'), enabled: !!token }); };
+export const useSearch = (q: string, type: string) => useQuery({
+  queryKey: ['search', q, type], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
+  queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
+});
+export const useFeatured = () => useQuery({ queryKey: ['featured'], queryFn: () => api<{ items: Item[] }>('/catalog/featured'), staleTime: 3600_000 });
+export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`) });
+export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection') }); };
+export const useCollectors = () => useQuery({ queryKey: ['collectors'], queryFn: () => api<{ items: Collector[] }>('/community/collectors') });
+export const useCollector = (u: string | undefined) => useQuery({ queryKey: ['collector', u], enabled: !!u, queryFn: () => api<{ profile: PublicProfile; items: PublicCopy[] }>(`/community/collectors/${encodeURIComponent(u!)}`) });
+export const usePosts = () => useQuery({ queryKey: ['posts'], queryFn: () => api<{ items: Post[] }>('/community/posts') });
+
+export function useAddCopy() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (b: NewCopy) => api<Copy>('/collection', { method: 'POST', json: b }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['collection'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); } });
+}
+export function useUpdateCopy(cid: string) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (b: Partial<Copy>) => api<Copy>(`/collection/${cid}`, { method: 'PATCH', json: b }), onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
+}
+export function useDeleteCopy() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (cid: string) => api<void>(`/collection/${cid}`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
+}
+export function useUpdateSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: Partial<Omit<Settings, 'notifications' | 'privacy'>> & { notifications?: Partial<Settings['notifications']>; privacy?: Partial<Settings['privacy']> }) => api<Settings>('/me/settings', { method: 'PATCH', json: b }),
+    onMutate: async (b) => { // optimista: el tema cambia al instante
+      await qc.cancelQueries({ queryKey: ['me'] });
+      const prev = qc.getQueryData<User>(['me']);
+      if (prev) qc.setQueryData<User>(['me'], { ...prev, settings: { ...prev.settings, ...b, notifications: { ...prev.settings.notifications, ...b.notifications }, privacy: { ...prev.settings.privacy, ...b.privacy } } });
+      return { prev };
+    },
+    onError: (_e, _b, ctx) => ctx?.prev && qc.setQueryData(['me'], ctx.prev),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['me'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); qc.invalidateQueries({ queryKey: ['posts'] }); },
+  });
+}
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (b: Partial<Pick<User, 'name' | 'username' | 'bio' | 'avatarColor'>>) => api<User>('/me', { method: 'PATCH', json: b }), onSuccess: (u) => { qc.setQueryData(['me'], u); qc.invalidateQueries({ queryKey: ['collectors'] }); } });
+}
+export function usePublish() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (b: { copyId: string; note: string; showState: boolean; showValue: boolean }) => api<{ id: string }>('/community/posts', { method: 'POST', json: b }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['posts'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); } });
+}
+export async function recognizePhoto(uri: string, kind: 'set' | 'fig'): Promise<Recognition> {
+  const form = new FormData();
+  if (uri.startsWith('data:') || uri.startsWith('blob:')) { const blob = await (await fetch(uri)).blob(); form.append('image', blob as any, 'foto.jpg'); }
+  else form.append('image', { uri, name: 'foto.jpg', type: 'image/jpeg' } as any);
+  return api<Recognition>(`/recognize?type=${kind}`, { method: 'POST', body: form });
+}

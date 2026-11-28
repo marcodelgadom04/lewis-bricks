@@ -1,0 +1,34 @@
+export type ItemType = 'set' | 'fig' | 'part';
+export type Condition = 'nuevo' | 'usado';
+export type Presentation = 'sellado' | 'armado' | 'desarmado';
+export type Integrity = 'completo' | 'incompleto' | 'sin revisar';
+
+export type Item = { id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
+export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink' | 'muestra'; fetchedAt: string };
+export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
+
+export type Copy = {
+  cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; addedAt: string;
+  presentation?: Presentation; integrity?: Integrity; missing?: string; hasBox?: boolean; hasManual?: boolean; minifigsHave?: string[];
+  accessoriesHave?: string[]; fromSetId?: string | null; details?: string; quantity?: number; color?: string;
+  item: Item; valuation: { amount: number | null; source: string | null };
+};
+export type CollectionResponse = { items: Copy[]; summary: { total: number; currency: string; sets: number; minifigs: number; parts: number; priced: number } };
+
+export type Settings = {
+  theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito';
+  notifications: { enabled: boolean; valueChanges: boolean; community: boolean; releases: boolean; missingReminders: boolean };
+  privacy: { showInCommunity: boolean; showMinifigs: boolean; showItemState: boolean; showValuations: boolean };
+};
+export type User = { id: string; email: string; name: string; username: string; bio: string; avatarColor: string; since: string; settings: Settings };
+
+export type PublicProfile = { username: string; name: string; bio: string; avatarColor: string; since: string; counts: { sets: number; minifigs: number; posts: number } };
+export type Collector = PublicProfile & { preview: Item[] };
+export type PublicCopy = { item: Item; type: ItemType; condition?: Condition; presentation?: Presentation | null; integrity?: Integrity | null; valuation?: number | null };
+export type Post = { id: string; note: string; createdAt: string; item: Item; author: { username: string; name: string; avatarColor: string; counts: PublicProfile['counts'] }; state: { condition: Condition; presentation: Presentation | null; integrity: Integrity | null } | null; valuation: number | null };
+export type Recognition = { items: { score: number; externalId: string; name: string; imgUrl: string | null; match: Item | null }[] };
+
+export type NewCopy =
+  | { type: 'set'; catalogId: string; condition: Condition; presentation: Presentation; integrity: Integrity; missing: string; hasBox: boolean; hasManual: boolean; minifigsHave: string[]; note: string }
+  | { type: 'fig'; catalogId: string; condition: Condition; integrity: Integrity; accessoriesHave: string[]; fromSetId: string | null; details: string; note: string }
+  | { type: 'part'; catalogId: string; condition: Condition; quantity: number; note: string };

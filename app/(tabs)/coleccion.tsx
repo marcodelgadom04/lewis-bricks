@@ -1,0 +1,102 @@
+import React, { useMemo } from 'react';
+import { Pressable, RefreshControl, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
+import { activeFilters, useCol } from '@/store/ui';
+import { useTheme } from '@/theme/theme';
+import type { Copy } from '@/api/types';
+import { Btn, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, copySub, displayName, mxn, tap } from '@/components/ui';
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const SORTL = { recent: 'Recientes', name: 'Nombre', value: 'Valuación', code: 'Código', year: 'Año' } as const;
+
+export default function Coleccion() {
+  const { c } = useTheme(); const router = useRouter();
+  const q = useCollection(); const me = useMe(); const upd = useUpdateSettings();
+  const f = useCol();
+  const all = q.data?.items ?? [];
+  const pub = me.data?.settings.privacy.showInCommunity ?? false;
+
+  const list = useMemo(() => {
+    const s = norm(f.search.trim());
+    const out = all.filter((it) => (!s || norm(`${displayName(it.item)} ${it.item.name} ${it.item.code} ${it.item.theme}`).includes(s)) && (f.type === 'all' || it.type === f.type)
+      && (f.condition === 'all' || it.condition === f.condition) && (f.presentation === 'all' || it.presentation === f.presentation) && (f.integrity === 'all' || it.integrity === f.integrity)
+      && (!f.theme || it.item.theme === f.theme));
+    const by: Record<string, (a: Copy, b: Copy) => number> = {
+      recent: (a, b) => b.addedAt.localeCompare(a.addedAt), name: (a, b) => displayName(a.item).localeCompare(displayName(b.item), 'es'),
+      value: (a, b) => (b.valuation.amount ?? 0) - (a.valuation.amount ?? 0), code: (a, b) => a.item.code.localeCompare(b.item.code, 'es', { numeric: true }), year: (a, b) => (b.item.year ?? 0) - (a.item.year ?? 0) };
+    return out.sort(by[f.sort]);
+  }, [all, f]);
+  const folders = useMemo(() => {
+    const m = new Map<string, Copy[]>(); all.forEach((it) => { const t = it.item.theme || 'Sin tema'; m.set(t, [...(m.get(t) ?? []), it]); });
+    return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es'));
+  }, [all]);
+
+  const open = (cid: string) => router.push({ pathname: '/copy/[cid]', params: { cid } });
+  const nf = activeFilters(f);
+  const filtered = nf > 0 || !!f.search || f.type !== 'all';
+  const s = q.data?.summary;
+
+  return (
+    <Screen refresh={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+        <T v="display" accessibilityRole="header">Mi colección</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Colección ${pub ? 'pública' : 'privada'}. Tocar para hacerla ${pub ? 'privada' : 'pública'}`} onPress={() => { tap(); upd.mutate({ privacy: { showInCommunity: !pub } }); }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: pub ? c.accent : c.border, backgroundColor: c.surface }}>
+          <Icon name={pub ? 'globe' : 'privacy'} size={20} color={pub ? c.accent : c.text} /><T v="caption" color={pub ? c.accent : c.text} style={{ fontWeight: '600' }}>{pub ? 'Pública' : 'Privada'}</T>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', marginTop: 6, marginBottom: 14 }}>
+        <T v="price" style={{ fontSize: 20 }}>{mxn(s?.total ?? 0)}</T><T v="currency">MXN</T><T v="caption">valuación estimada · solo tú la ves</T>
+      </View>
+      <Segmented label="Cómo ver tu colección" value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', 'Todo'], ['themes', 'Temas']]} />
+
+      {q.isLoading ? <Loading /> : q.error ? <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} /> : !all.length ? (
+        <Empty icon="collection" title="Tu colección está vacía" body="Busca o escanea un set, una minifigura o una pieza para registrar tu primer ejemplar." action={<Btn label="Ir a Explorar" icon="search" onPress={() => router.navigate('/')} />} />
+      ) : f.mode === 'themes' && !f.theme ? (
+        <>
+          <T v="caption" style={{ marginTop: 14, marginBottom: 12 }}>{folders.length} temas · toca uno para ver sus piezas</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {folders.map(([t, items]) => <View key={t} style={{ width: '47.5%', marginBottom: 6 }}><ThemeFolder theme={t} items={items} total={items.reduce((a, i) => a + (i.valuation.amount ?? 0), 0)} onPress={() => f.set({ theme: t })} /></View>)}
+          </View>
+        </>
+      ) : (
+        <>
+          {f.mode === 'themes' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 10 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Volver a todos los temas" onPress={() => f.set({ theme: null })} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}><Icon name="back" size={20} /><T v="callout" style={{ fontWeight: '600' }}>Temas</T></Pressable>
+              <T v="headline">{f.theme}</T>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, marginBottom: 10 }} accessibilityLabel="Filtrar por tipo">
+              <TypeTile icon="set" count={s?.sets ?? 0} label="Sets" on={f.type === 'set'} onPress={() => f.set({ type: f.type === 'set' ? 'all' : 'set' })} />
+              <TypeTile icon="fig" count={s?.minifigs ?? 0} label="Minifiguras" on={f.type === 'fig'} onPress={() => f.set({ type: f.type === 'fig' ? 'all' : 'fig' })} />
+              <TypeTile icon="part" count={s?.parts ?? 0} label="Piezas" on={f.type === 'part'} onPress={() => f.set({ type: f.type === 'part' ? 'all' : 'part' })} />
+            </View>
+          )}
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <SearchField compact value={f.search} onChange={(search) => f.set({ search })} placeholder="Buscar en mi colección" />
+            <View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Filtrar y ordenar${nf ? `, ${nf} filtros activos` : ''}`} onPress={() => router.push('/filtros')}
+                style={{ width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: nf ? c.selBg : c.border, backgroundColor: nf ? c.selBg : c.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="filters" size={20} color={nf ? c.selFg : c.text} />
+              </Pressable>
+              {nf ? <View style={{ position: 'absolute', top: -5, right: -5, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><T v="code" color={c.onAccent} style={{ fontSize: 10 }}>{nf}</T></View> : null}
+            </View>
+            <ViewToggle value={f.view} onChange={(view) => f.set({ view })} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 8, minHeight: 32 }}>
+            <T v="caption">{list.length} {filtered ? (list.length === 1 ? 'resultado' : 'resultados') : list.length === 1 ? 'ejemplar' : 'ejemplares'} · {SORTL[f.sort]}</T>
+            {filtered ? <Pressable accessibilityRole="button" onPress={f.clear} style={{ minHeight: 44, justifyContent: 'center' }}><T v="caption" color={c.text} style={{ textDecorationLine: 'underline', fontWeight: '600' }}>Limpiar</T></Pressable> : null}
+          </View>
+          {!list.length ? <Empty icon="filters" title="Nada coincide" body="Cambia la búsqueda o los filtros." action={<Btn label="Limpiar" variant="secondary" onPress={f.clear} />} />
+            : f.view === 'grid' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {list.map((cp) => <View key={cp.cid} style={{ width: '47.5%' }}><GridTile item={cp.item} title={displayName(cp.item)} sub={copySub(cp)} warn={cp.integrity === 'incompleto'} badge={cp.type === 'part' ? `× ${cp.quantity}` : undefined} onPress={() => open(cp.cid)} /></View>)}
+              </View>
+            ) : list.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => open(cp.cid)} />)}
+        </>
+      )}
+    </Screen>
+  );
+}

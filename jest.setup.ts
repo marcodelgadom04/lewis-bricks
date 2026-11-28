@@ -1,2 +1,0 @@
-process.env.EXPO_PUBLIC_API_URL = 'https://api.example.com/api/v1';
-export {};
