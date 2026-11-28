@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, Linking } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,18 +30,31 @@ function Camara() {
   const [camError, setCamError] = useState(false);
 
   const manual = () => router.replace('/');
-  const capture = async () => {
-    if (!cam.current) return;
-    tap(); setStatus('analyzing');
+  /** Reduce a 1024 px JPEG (también convierte HEIC) y lo manda a identificar. */
+  const analyze = async (uri: string) => {
+    setStatus('analyzing');
     try {
-      const p = await cam.current.takePictureAsync({ quality: 0.8, skipProcessing: Platform.OS === 'android' });
-      const small = await ImageManipulator.manipulateAsync(p.uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG });
+      const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       setShot(small.uri);
-      const r = await recognizePhoto(small.uri, kind);
+      if (!small.base64) throw new Error('No se pudo preparar la foto. Intenta con otra.');
+      const r = await recognizePhoto(small.base64, kind);
       const withMatch = r.items.filter((i) => i.match);
       if (!withMatch.length) { setStatus('nomatch'); return; }
       setRes(withMatch); setPick(withMatch[0].match!.id); setStatus('results');
     } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
+  };
+  const capture = async () => {
+    if (!cam.current) return;
+    tap();
+    try {
+      const p = await cam.current.takePictureAsync({ quality: 0.8, skipProcessing: Platform.OS === 'android' });
+      await analyze(p.uri);
+    } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
+  };
+  const fromGallery = async () => {
+    tap();
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsEditing: false });
+    if (!r.canceled && r.assets[0]?.uri) await analyze(r.assets[0].uri);
   };
   const retake = () => { setShot(null); setRes([]); setPick(null); setStatus('live'); };
 
@@ -61,15 +75,15 @@ function Camara() {
   const stateCard = (icon: any, title: string, body: string, primary: React.ReactNode) => (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,13,14,0.86)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]} accessibilityRole="alert">
       <Icon name={icon} size={28} color={W} /><T v="headline" color={W} center>{title}</T><T v="caption" color="#BFC2BE" center>{body}</T>
-      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label="Buscar a mano" variant="secondary" icon="search" onPress={manual} /></View>
+      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label="Elegir de la galería" variant="secondary" icon="gallery" onPress={fromGallery} /><Btn label="Buscar a mano" variant="ghost" icon="search" onPress={manual} /></View>
     </View>
   );
 
   let body: React.ReactNode;
-  if (!perm) body = <ActivityIndicator color={W} style={{ flex: 1 }} />;
-  else if (!perm.granted) body = <View style={{ flex: 1 }}>{stateCard('privacy', 'Sin acceso a la cámara', perm.canAskAgain ? 'Permite el acceso para identificar sets y minifiguras con una foto.' : 'Actívalo en Ajustes › Lewis Bricks › Cámara. Mientras, busca por nombre o código.',
-    perm.canAskAgain ? <Btn label="Permitir cámara" icon="camera" onPress={requestPerm} /> : <Btn label="Abrir Ajustes" onPress={() => Linking.openSettings()} />)}</View>;
-  else if (camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', 'Cámara no disponible', 'Otra app la está usando o este dispositivo no tiene cámara.', <Btn label="Reintentar" icon="retry" onPress={() => setCamError(false)} />)}</View>;
+  if (!perm && !shot) body = <ActivityIndicator color={W} style={{ flex: 1 }} />;
+  else if (!shot && !perm?.granted) body = <View style={{ flex: 1 }}>{stateCard('privacy', 'Sin acceso a la cámara', perm?.canAskAgain ? 'Permite el acceso para identificar sets y minifiguras con una foto.' : 'Actívalo en Ajustes › Lewis Bricks › Cámara. Mientras, busca por nombre o código.',
+    perm?.canAskAgain ? <Btn label="Permitir cámara" icon="camera" onPress={requestPerm} /> : <Btn label="Abrir Ajustes" onPress={() => Linking.openSettings()} />)}</View>;
+  else if (!shot && camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', 'Cámara no disponible', 'Otra app la está usando o este dispositivo no tiene cámara.', <Btn label="Reintentar" icon="retry" onPress={() => setCamError(false)} />)}</View>;
   else body = (
     <View style={{ flex: 1, margin: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1C1E20' }}>
       {shot ? <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" onMountError={() => setCamError(true)} />}
@@ -121,7 +135,12 @@ function Camara() {
             {({ pressed }) => <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: W, transform: [{ scale: pressed ? 0.88 : 1 }] }} />}
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            {status === 'nomatch' || status === 'error' ? (
+            {status === 'live' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Elegir foto de la galería" onPress={fromGallery} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="gallery" size={20} color={W} /></View>
+                <T v="caption" color={W} style={{ fontWeight: '600' }}>Galería</T>
+              </Pressable>
+            ) : status === 'nomatch' || status === 'error' ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Repetir toma" onPress={retake} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="retry" size={20} color={W} /></View>
                 <T v="caption" color={W} style={{ fontWeight: '600' }}>Repetir</T>

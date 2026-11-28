@@ -31,7 +31,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 - **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`, barra flotante de vidrio). No agregar pestañas.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
 - **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
-- **Cámara**: `fullScreenModal`, siempre oscura.
+- **Cámara**: `fullScreenModal`, siempre oscura. Permite tomar foto o elegir de la galería (`expo-image-picker`). Toda foto se reduce a 1024 px JPG antes de enviarla y se identifica en el backend (`/recognize`). La app nunca llama a OpenAI ni guarda llaves.
 - **Barra de estado**: se controla con `statusBarStyle` en las opciones del Stack (no con `<StatusBar>` suelto).
 
 ## 4. Componentes (`src/components/ui.tsx`)

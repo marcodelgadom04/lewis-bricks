@@ -49,11 +49,10 @@ export function usePublish() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (b: { copyId: string; note: string; showState: boolean; showValue: boolean }) => api<{ id: string }>('/community/posts', { method: 'POST', json: b }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['posts'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); } });
 }
-export async function recognizePhoto(uri: string, kind: 'set' | 'fig'): Promise<Recognition> {
-  const form = new FormData();
-  if (uri.startsWith('data:') || uri.startsWith('blob:')) { const blob = await (await fetch(uri)).blob(); form.append('image', blob as any, 'foto.jpg'); }
-  else form.append('image', { uri, name: 'foto.jpg', type: 'image/jpeg' } as any);
-  return api<Recognition>(`/recognize?type=${kind}`, { method: 'POST', body: form });
+/** Identifica una foto. Se manda como JPEG en base64 (JSON): funciona igual en iOS, Android y web sin módulos nativos extra. */
+export async function recognizePhoto(base64Jpeg: string, kind: 'set' | 'fig'): Promise<Recognition> {
+  const image = base64Jpeg.startsWith('data:') ? base64Jpeg : `data:image/jpeg;base64,${base64Jpeg}`;
+  return api<Recognition>(`/recognize?type=${kind}`, { method: 'POST', json: { image } });
 }
 
 // ---------- Administración ----------
