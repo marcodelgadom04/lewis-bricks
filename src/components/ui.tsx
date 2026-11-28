@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -75,13 +75,14 @@ export function IconBtn({ name, onPress, label, active, style, size = 24 }: { na
 // ---------- Foto con retícula y código ----------
 export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card, showReticle = true }: { item?: Item; uri?: string | null; size?: number; ratio?: number; code?: string | null; rounded?: number; showReticle?: boolean }) {
   const { c } = useTheme();
-  const src = uri ?? item?.imgUrl;
+  const [broken, setBroken] = useState(false);
+  const src = broken ? null : uri ?? item?.imgUrl;
   const corner = (pos: ViewStyle) => <View pointerEvents="none" style={[{ position: 'absolute', width: 14, height: 14, borderColor: 'rgba(255,255,255,0.95)' }, pos]} />;
   return (
     <View style={[{ backgroundColor: c.photoBg, borderRadius: rounded, overflow: 'hidden' }, size ? { width: size, height: size } : { width: '100%', aspectRatio: ratio }]}>
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} accessibilityIgnoresInvertColors />
+      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} onError={() => setBroken(true)} accessibilityIgnoresInvertColors />
         : <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Icon name={item?.type === 'fig' ? 'fig' : item?.type === 'part' ? 'part' : 'set'} size={28} color={c.text2} /></View>}
-      {showReticle && !size && <>{corner({ top: 10, left: 10, borderTopWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ top: 10, right: 10, borderTopWidth: 1.5, borderRightWidth: 1.5 })}{corner({ bottom: 10, left: 10, borderBottomWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ bottom: 10, right: 10, borderBottomWidth: 1.5, borderRightWidth: 1.5 })}</>}
+      {showReticle && !size && <>{code ? null : corner({ top: 10, left: 10, borderTopWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ top: 10, right: 10, borderTopWidth: 1.5, borderRightWidth: 1.5 })}{corner({ bottom: 10, left: 10, borderBottomWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ bottom: 10, right: 10, borderBottomWidth: 1.5, borderRightWidth: 1.5 })}</>}
       {code ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: c.codeBg, borderRadius: radius.code, paddingHorizontal: 8, paddingVertical: 3 }}><T v="code" color={c.codeFg} style={{ fontSize: 13 }}>{code}</T></View> : null}
     </View>
   );
@@ -195,10 +196,10 @@ export function Row({ icon, label, value, onPress, danger }: { icon: IconName; l
   const body = <>
     <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} color={danger ? c.error : c.text} /></View>
     <T v="callout" color={danger ? c.error : c.text} style={{ flex: 1 }}>{label}</T>
-    {value ? <T v="caption">{value}</T> : null}
+    {value ? <T v="caption" style={{ maxWidth: '42%', flexShrink: 1, textAlign: 'right' }}>{value}</T> : null}
     {onPress && !danger ? <Icon name="chev" size={20} color={c.text2} /> : null}
   </>;
-  const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 54, paddingHorizontal: 14 };
+  const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 10 };
   return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [st, pressed && { backgroundColor: c.selSoft }]}>{body}</Pressable> : <View style={st}>{body}</View>;
 }
 export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
@@ -262,12 +263,39 @@ export function CatalogCard({ item, owned, onOpen, onAdd }: { item: Item; owned:
     </View>
   );
 }
-export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y }: { item: Item; title: string; sub?: string; warn?: boolean; badge?: string; owned?: boolean; onPress: () => void; a11y?: string }) {
+/** Tarjeta compacta de catálogo para cuadrícula de 2 columnas, con botón de añadir sobre la foto. */
+export function CatalogTile({ item, owned, onOpen, onAdd }: { item: Item; owned: number; onOpen: () => void; onAdd: () => void }) {
+  const { c } = useTheme();
+  const meta = item.type === 'set' ? `${item.year ?? '—'} · ${(item.pieces ?? 0).toLocaleString('es-MX')} pzs` : item.type === 'fig' ? `Minifigura${item.year ? ' · ' + item.year : ''}` : `Pieza${item.color ? ' · ' + item.color : ''}`;
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${displayName(item)}, código ${item.code}. Ver ficha`} onPress={onOpen} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Photo item={item} code={item.code} showReticle={false} />
+        {owned ? <View style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: c.success, borderRadius: 12, paddingHorizontal: 7, height: 24 }}><Icon name="check" size={20} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontFamily: 'IBMPlexMono_600SemiBold', fontSize: 12 }}>{owned}</Text></View> : null}
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Añadir ${displayName(item)} a mi colección`} onPress={() => { tap(); onAdd(); }} hitSlop={6}
+        style={({ pressed }) => ({ position: 'absolute', right: 8, top: 8, width: 44, height: 44, borderRadius: 22, backgroundColor: c.selBg, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }], marginTop: 0, display: owned ? 'none' : 'flex' })}>
+        <Icon name="plus" color={c.selFg} />
+      </Pressable>
+      <Pressable onPress={onOpen} accessibilityElementsHidden importantForAccessibility="no">
+        <T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(item)}</T>
+        <T v="caption" lines={1}>{meta}</T>
+      </Pressable>
+      {owned ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Añadir otro ${displayName(item)}`} onPress={() => { tap(); onAdd(); }} style={{ minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
+          <Icon name="plus" size={20} /><T v="caption" color={c.text} style={{ fontWeight: '600' }}>Otro ejemplar</T>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y, hideCode }: { item: Item; hideCode?: boolean; title: string; sub?: string; warn?: boolean; badge?: string; owned?: boolean; onPress: () => void; a11y?: string }) {
   const { c } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? `${title}, código ${item.code}`} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View>
-        <Photo item={item} code={item.code} />
+        <Photo item={item} code={hideCode ? null : item.code} />
         {warn ? <View style={{ position: 'absolute', top: 10, right: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="alert" size={20} color={c.error} /></View> : null}
         {owned ? <View style={{ position: 'absolute', top: 10, right: 10, width: 24, height: 24, borderRadius: 12, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={20} color="#FFFFFF" /></View> : null}
         {badge ? <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: c.codeBg, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 }}><T v="code" color={c.codeFg} style={{ fontSize: 12 }}>{badge}</T></View> : null}
@@ -348,7 +376,7 @@ export function CollectorRow({ col, onPress, me }: { col: Collector; onPress: ()
       <Avatar name={col.name} color={col.avatarColor} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="callout" style={{ fontWeight: '600' }}>{col.name}{me ? '  (tú)' : ''}</T><T v="caption">{label}</T>
-        <View style={{ flexDirection: 'row', marginTop: 4 }}>{col.preview.map((p) => <View key={p.id} style={{ marginRight: -6, borderWidth: 2, borderColor: c.surface, borderRadius: 9 }}><Photo item={p} size={30} rounded={7} /></View>)}</View>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>{col.preview.map((p) => <Photo key={p.id} item={p} size={32} rounded={8} />)}</View>
       </View>
       <Icon name="chev" size={20} color={c.text2} />
     </Pressable>
@@ -389,7 +417,13 @@ export function Screen({ children, scroll = true, tabs = true, refresh, ...rest 
   const { c } = useTheme(); const ins = useSafeAreaInsets();
   const pad = { paddingTop: ins.top + 8, paddingHorizontal: 16, paddingBottom: (tabs ? 110 : 32) + ins.bottom };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
-  return <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={pad} keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={pad} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>
+      {/* Fondo bajo la barra de estado: el contenido no se encima con la hora al hacer scroll. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: c.bg, opacity: 0.96 }} />
+    </View>
+  );
 }
 export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: React.ReactNode }) {
   const { c } = useTheme();
@@ -408,7 +442,7 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   const { c } = useTheme();
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
-export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
+export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
   const { c } = useTheme(); const [f, setF] = React.useState(false);
   return (
     <View style={{ marginTop: 18, gap: 6 }}>

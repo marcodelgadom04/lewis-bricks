@@ -2,7 +2,7 @@ import React, { useMemo, useState, useDeferredValue } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCollection, useFeatured, useSearch } from '@/api/hooks';
-import { CatalogCard, Chip, Empty, ErrorBox, GridTile, Loading, Screen, SearchField, T, displayName } from '@/components/ui';
+import { CatalogTile, Chip, Empty, ErrorBox, Loading, Screen, SearchField, T } from '@/components/ui';
 
 const TYPES: [string, string, any][] = [['all', 'Todo', undefined], ['set', 'Sets', 'set'], ['fig', 'Minifiguras', 'fig'], ['part', 'Piezas', 'part']];
 
@@ -30,7 +30,7 @@ export default function Explorar() {
           <T v="caption" style={{ marginTop: 2, marginBottom: 12 }}>Escribe el número impreso en la caja o escanea el set o la minifigura.</T>
           {featured.isLoading ? <Loading /> : featured.error ? <ErrorBox message={(featured.error as Error).message} onRetry={() => featured.refetch()} /> : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {featured.data?.items.slice(0, 12).map((it) => <View key={it.id} style={{ width: '47.5%' }}><GridTile item={it} title={displayName(it)} sub={`${it.theme} · ${it.year}`} owned={owned.has(it.id)} onPress={() => open(it.id)} /></View>)}
+              {featured.data?.items.slice(0, 12).map((it) => <View key={it.id} style={{ width: '47.5%', marginBottom: 6 }}><CatalogTile item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} /></View>)}
             </View>
           )}
         </>
@@ -39,7 +39,9 @@ export default function Explorar() {
       ) : (
         <>
           <T v="label" style={{ marginTop: 22, marginBottom: 10 }} accessibilityLiveRegion="polite">{items.length} {items.length === 1 ? 'resultado' : 'resultados'}</T>
-          {items.map((it) => <CatalogCard key={it.id} item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} />)}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {items.map((it) => <View key={it.id} style={{ width: '47.5%', marginBottom: 6 }}><CatalogTile item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} /></View>)}
+          </View>
         </>
       )}
     </Screen>

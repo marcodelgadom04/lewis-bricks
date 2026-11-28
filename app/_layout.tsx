@@ -22,7 +22,7 @@ function Gate() {
   const router = useRouter();
   useEffect(() => {
     if (!ready) return;
-    const inAuth = segments[0] === 'login';
+    const inAuth = segments[0] === 'login' || segments[0] === 'recuperar';
     if (!token && !inAuth) router.replace('/login');
     else if (token && inAuth) router.replace('/');
   }, [token, ready, segments]);
@@ -31,19 +31,23 @@ function Gate() {
 
 function Nav() {
   const { c, mode } = useTheme();
+  const seg = useSegments();
+  const authScreen = seg[0] === 'login' || seg[0] === 'recuperar'; // siempre oscuras
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.bg).catch(() => {}); }, [c.bg]);
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [0.92], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
   return (
     <>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={authScreen || mode === 'dark' ? 'light' : 'dark'} />
       <Gate />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default' }}>
+      <Stack screenOptions={{ headerShown: false, statusBarStyle: mode === 'dark' ? 'light' : 'dark', contentStyle: { backgroundColor: c.bg }, animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default' }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="login" options={{ animation: 'fade', statusBarStyle: 'light' }} />
+        <Stack.Screen name="recuperar" options={{ statusBarStyle: 'light' }} />
+        <Stack.Screen name="admin" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="copy/[cid]" />
         <Stack.Screen name="user/[username]" />
-        <Stack.Screen name="camara" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#0A0B0C' } }} />
+        <Stack.Screen name="camara" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0A0B0C' } }} />
         <Stack.Screen name="registrar/[id]" options={sheet} />
         <Stack.Screen name="filtros" options={{ ...sheet, sheetAllowedDetents: [0.75] }} />
         <Stack.Screen name="publicar" options={sheet} />

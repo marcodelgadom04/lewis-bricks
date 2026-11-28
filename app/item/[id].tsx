@@ -38,7 +38,7 @@ export default function ItemScreen() {
         <SplitLabel icon="fig" label={`Minifiguras del set · ${it.minifigCount}`} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ marginHorizontal: -16 }}>
           <View style={{ width: 6 }} />
-          {it.minifigs.map((f) => <View key={f.id} style={{ width: 120 }}><GridTile item={f} title={f.name} sub={f.quantity > 1 ? `× ${f.quantity}` : f.code} owned={!!col.data?.items.some((x) => x.catalogId === f.id)} onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} /></View>)}
+          {it.minifigs.map((f) => <View key={f.id} style={{ width: 120 }}><GridTile item={f} hideCode title={f.name} sub={f.quantity > 1 ? `× ${f.quantity}` : f.code} owned={!!col.data?.items.some((x) => x.catalogId === f.id)} onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} /></View>)}
           <View style={{ width: 6 }} />
         </ScrollView>
       </> : null}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Share, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
@@ -14,6 +14,15 @@ export default function Perfil() {
   const me = useMe(); const col = useCollection(); const upd = useUpdateSettings(); const logout = useAuth((s) => s.logout);
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!me.data) return <Screen><Loading /></Screen>;
+  const removeAccount = async () => {
+    try { await api('/me', { method: 'DELETE' }); await out(); }
+    catch (e) { Alert.alert('No se pudo eliminar la cuenta', (e as Error).message); }
+  };
+  // En iOS/Android se usa la alerta nativa: nunca queda tapada por la barra de pestañas.
+  const askDelete = () => Platform.OS === 'web' ? setConfirmDelete(true) : Alert.alert(
+    '¿Eliminar tu cuenta?', 'Se borran tu colección, publicaciones y ajustes. No se puede deshacer.',
+    [{ text: 'Cancelar', style: 'cancel' }, { text: 'Eliminar cuenta', style: 'destructive', onPress: removeAccount }],
+  );
   const u = me.data; const s = u.settings; const n = s.notifications; const p = s.privacy; const sum = col.data?.summary;
   const out = async () => { await logout(); qc.clear(); };
   return (
@@ -32,6 +41,12 @@ export default function Perfil() {
           <Btn label="Ver como público" icon="globe" variant="secondary" style={{ flex: 1 }} disabled={!p.showInCommunity} onPress={() => router.push({ pathname: '/user/[username]', params: { username: u.username } })} />
         </View>
       </View>
+
+      {u.role === 'admin' ? (
+        <Group title="Administración">
+          <Row icon="community" label="Usuarios registrados" value="Ver y gestionar" onPress={() => router.push('/admin')} />
+        </Group>
+      ) : null}
 
       <Group title="Privacidad y Comunidad">
         <SwitchRow label="Aparecer en Comunidad" sub={p.showInCommunity ? 'Tu perfil y colección son públicos.' : 'Privada. Nadie puede ver tu colección.'} value={p.showInCommunity} onChange={(v) => upd.mutate({ privacy: { showInCommunity: v } })} />
@@ -76,13 +91,13 @@ export default function Perfil() {
 
       <Group title="Cuenta">
         <Row icon="logout" label="Cerrar sesión" onPress={out} />
-        <Row icon="trash" label="Eliminar cuenta" danger onPress={() => setConfirmDelete(true)} />
+        <Row icon="trash" label="Eliminar cuenta" danger onPress={askDelete} />
       </Group>
       {confirmDelete ? (
         <View accessibilityRole="alert" style={{ marginTop: 12, backgroundColor: c.errorBg, borderRadius: 14, padding: 14, gap: 10 }}>
           <T color={c.error} style={{ fontWeight: '600' }}>¿Eliminar tu cuenta?</T>
           <T v="caption" color={c.error}>Se borran tu colección, publicaciones y ajustes. No se puede deshacer.</T>
-          <Btn label="Eliminar cuenta" variant="danger" icon="trash" onPress={async () => { await api('/me', { method: 'DELETE' }); await out(); }} />
+          <Btn label="Eliminar cuenta" variant="danger" icon="trash" onPress={removeAccount} />
           <Btn label="Cancelar" variant="ghost" onPress={() => setConfirmDelete(false)} />
         </View>
       ) : null}

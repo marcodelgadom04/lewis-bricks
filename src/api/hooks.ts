@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { api } from './client';
-import type { CollectionResponse, Collector, Copy, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
+import type { AdminUser, CollectionResponse, Collector, Copy, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
 import { useAuth } from '@/store/auth';
 
 export const useMe = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['me'], queryFn: () => api<User>('/me'), enabled: !!token }); };
@@ -54,4 +54,17 @@ export async function recognizePhoto(uri: string, kind: 'set' | 'fig'): Promise<
   if (uri.startsWith('data:') || uri.startsWith('blob:')) { const blob = await (await fetch(uri)).blob(); form.append('image', blob as any, 'foto.jpg'); }
   else form.append('image', { uri, name: 'foto.jpg', type: 'image/jpeg' } as any);
   return api<Recognition>(`/recognize?type=${kind}`, { method: 'POST', body: form });
+}
+
+// ---------- Administración ----------
+export const useAdminUsers = (q: string, enabled: boolean) => useQuery({ queryKey: ['admin-users', q], enabled, placeholderData: keepPreviousData,
+  queryFn: () => api<{ items: AdminUser[]; totals: { total: number; active: number; disabled: number } }>(`/admin/users?q=${encodeURIComponent(q)}`) });
+export function useAdminAction() {
+  const qc = useQueryClient();
+  const done = () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); qc.invalidateQueries({ queryKey: ['posts'] }); };
+  return {
+    create: useMutation({ mutationFn: (b: { email: string; name: string; username: string }) => api<AdminUser>('/admin/users', { method: 'POST', json: b }), onSuccess: done }),
+    update: useMutation({ mutationFn: ({ id, ...b }: { id: string; status?: 'active' | 'disabled'; role?: 'user' | 'admin' }) => api<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', json: b }), onSuccess: done }),
+    remove: useMutation({ mutationFn: (id: string) => api<void>(`/admin/users/${id}`, { method: 'DELETE' }), onSuccess: done }),
+  };
 }

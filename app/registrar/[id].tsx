@@ -38,7 +38,7 @@ export default function Registrar() {
   };
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12, backgroundColor: c.surface, zIndex: 2, borderBottomWidth: 1, borderBottomColor: c.border }}>
       <Photo item={it} size={64} rounded={12} />
       <View style={{ flex: 1 }}><T v="code" color={c.accent}>{it.code}</T><T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(it)}</T><T v="caption">{owned ? `Nuevo ejemplar · ya tienes ${owned}` : 'Registrar mi ejemplar'}</T></View>
       <IconBtn name="close" label="Cerrar" onPress={() => router.back()} />
@@ -50,7 +50,7 @@ export default function Registrar() {
     return (
       <View style={{ flex: 1, backgroundColor: c.surface }}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 24, gap: 12 }}>
+        <View style={{ flex: 1, overflow: 'hidden' }}><ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 24, gap: 12 }}>
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }} accessibilityLiveRegion="assertive">
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.successBg, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={28} color={c.success} /></View>
             <T v="title" center>Guardado en tu colección</T>
@@ -68,7 +68,7 @@ export default function Registrar() {
           </View> : null}
           <Btn label="Ver en mi colección" icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { setCol({ mode: 'all', theme: null }); router.dismissAll?.(); router.navigate('/coleccion'); }} />
           <Btn label="Añadir otro ejemplar" variant="ghost" onPress={() => { setSaved(null); setCondition(null); setPresentation(null); setIntegrity(null); setMissing(''); setNote(''); }} />
-        </ScrollView>
+        </ScrollView></View>
       </View>
     );
   }
@@ -76,7 +76,7 @@ export default function Registrar() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
       {header}
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1, overflow: 'hidden' }}><ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} ref={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <ChoiceGroup label="Condición" value={condition} onChange={setCondition} error={err} options={[['nuevo', 'Nuevo', 'sin uso'], ['usado', 'Usado', 'con uso']]} />
         {it.type === 'set' ? <>
           <ChoiceGroup label="¿Está armado?" value={presentation} onChange={setPresentation} error={err} options={[['sellado', 'Sellado'], ['armado', 'Armado'], ['desarmado', 'Desarmado']]} />
@@ -111,7 +111,7 @@ export default function Registrar() {
         {it.type === 'part' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}><View><T v="label">Cantidad</T><T v="caption">{it.color ?? ''}</T></View><Stepper value={qty} min={1} max={9999} onChange={setQty} label="Cantidad" /></View> : null}
         <Field label="Nota privada (opcional)" value={note} onChange={setNote} placeholder="Dónde lo compraste…" maxLength={500} />
         {add.error ? <ErrorBox message={(add.error as Error).message} /> : null}
-      </ScrollView>
+      </ScrollView></View>
       <View style={{ padding: 16, paddingBottom: Math.max(ins.bottom, 16), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface, gap: 6 }}>
         <Btn label="Guardar ejemplar" icon="check" onPress={save} loading={add.isPending} style={{ opacity: ready ? 1 : 0.5 }} accessibilityLabel={ready ? 'Guardar ejemplar' : 'Guardar ejemplar. Faltan respuestas'} />
         {!ready ? <T v="caption" center>Responde las preguntas para guardar</T> : null}

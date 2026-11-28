@@ -37,7 +37,11 @@ export function useSocialAuth() {
   };
 
   useEffect(() => {
-    if (response?.type !== 'success') { if (response) setLoading(null); return; }
+    if (response?.type !== 'success') {
+      if (response) setLoading(null);
+      if (response?.type === 'error') setError('No se pudo iniciar sesión con Google. Revisa tu conexión e inténtalo de nuevo.');
+      return;
+    }
     const token = response.params.id_token ?? response.authentication?.idToken;
     if (!token || handled.current === token) return;
     handled.current = token;
@@ -54,13 +58,20 @@ export function useSocialAuth() {
 
   const apple = async () => {
     setError(''); setLoading('apple');
+    let cred: AppleAuthentication.AppleAuthenticationCredential;
     try {
-      const cred = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL] });
-      if (!cred.identityToken) throw new Error('Apple no devolvió un token válido');
+      cred = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL] });
+    } catch (e) {
+      // Los errores nativos de Apple llegan en inglés; se muestran en español.
+      if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED') setError('No se pudo iniciar sesión con Apple. Revisa que el dispositivo tenga una cuenta de Apple activa en Ajustes.');
+      setLoading(null); return;
+    }
+    try {
+      if (!cred.identityToken) throw new Error('Apple no devolvió un token válido. Inténtalo de nuevo.');
       const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ') || undefined;
       await finish('apple', cred.identityToken, name);
     } catch (e) {
-      if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED') setError(e instanceof Error ? e.message : 'Intenta de nuevo');
+      setError(e instanceof Error ? e.message : 'Inténtalo de nuevo.');
     } finally { setLoading(null); }
   };
 
