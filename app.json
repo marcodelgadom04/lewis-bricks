@@ -2,7 +2,10 @@
   "expo": {
     "name": "Lewis Bricks",
     "slug": "lewis-bricks",
-    "scheme": "lewisbricks",
+    "scheme": [
+      "lewisbricks",
+      "bricks"
+    ],
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +17,9 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Lewis Bricks usa la cámara para identificar sets y minifiguras.",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true,
+      "appleTeamId": "WP7KZQFX62"
     },
     "android": {
       "package": "com.marcodelgadom04.bricks",
@@ -24,18 +29,41 @@
         "monochromeImage": "./assets/monochrome-icon.png"
       },
       "edgeToEdgeEnabled": true,
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
-    "web": { "bundler": "metro", "favicon": "./assets/favicon.png", "output": "single" },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-secure-store",
       "expo-image",
-      ["expo-camera", { "cameraPermission": "Lewis Bricks usa la cámara para identificar sets y minifiguras.", "recordAudioAndroid": false }],
-      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#15181B" }],
-      "expo-status-bar"
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lewis Bricks usa la cámara para identificar sets y minifiguras.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#15181B"
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

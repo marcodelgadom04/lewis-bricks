@@ -30,15 +30,16 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: 20 | 2
 }
 
 // ---------- Superficie de vidrio: Liquid Glass (iOS 26) · vidrio propio (Android/web) · opaco ----------
-export function Glass({ style, children, radius: r = 32 }: { style?: ViewStyle; children: React.ReactNode; radius?: number }) {
-  const { c, mode, reduceTransparency } = useTheme();
+export function Glass({ style, children, radius: r = 32, scheme }: { style?: ViewStyle; children: React.ReactNode; radius?: number; scheme?: 'light' | 'dark' }) {
+  const { c, mode: themeMode, reduceTransparency } = useTheme();
+  const mode = scheme ?? themeMode;
   if (Platform.OS === 'ios' && !reduceTransparency && isLiquidGlassAvailable()) {
-    return <GlassView glassEffectStyle="regular" isInteractive style={[{ borderRadius: r, overflow: 'hidden' }, style]}>{children}</GlassView>;
+    return <GlassView glassEffectStyle="regular" isInteractive colorScheme={scheme ?? themeMode} style={[{ borderRadius: r, overflow: 'hidden' }, style]}>{children}</GlassView>;
   }
   const translucent = !reduceTransparency;
   const web: any = Platform.OS === 'web' && translucent ? { backdropFilter: 'blur(22px) saturate(1.7)', WebkitBackdropFilter: 'blur(22px) saturate(1.7)' } : null;
   return (
-    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: translucent ? (mode === 'dark' ? 'rgba(36,40,44,0.86)' : 'rgba(255,255,255,0.80)') : c.surface,
+    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: translucent ? (mode === 'dark' ? 'rgba(36,40,44,0.86)' : 'rgba(255,255,255,0.80)') : (mode === 'dark' ? '#191C1F' : c.surface),
       borderWidth: StyleSheet.hairlineWidth, borderColor: mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(18,20,22,0.10)' }, web, style]}>
       {translucent && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)' }} />}
       {children}
