@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { animateLayout } from '@/components/ui';
 import type { ItemType, Condition, Presentation, Integrity } from '@/api/types';
 
 export type Sort = 'recent' | 'name' | 'value' | 'code' | 'year';
@@ -9,8 +10,9 @@ export type ColState = {
 };
 export const useCol = create<ColState>((set) => ({
   view: 'grid', mode: 'all', theme: null, type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all', sort: 'recent',
-  set: (p) => set(p),
-  clear: () => set({ type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all' }),
+  // Cambios de filtro/vista animan el reacomodo de tarjetas; escribir en la búsqueda no.
+  set: (p) => { if (!('search' in p)) animateLayout(); set(p); },
+  clear: () => { animateLayout(); set({ type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all' }); },
 }));
 export const activeFilters = (s: ColState) => (['condition', 'presentation', 'integrity'] as const).filter((k) => s[k] !== 'all').length;
 

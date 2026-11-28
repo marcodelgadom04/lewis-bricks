@@ -5,7 +5,7 @@ import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
 import { activeFilters, useCol } from '@/store/ui';
 import { useTheme } from '@/theme/theme';
 import type { Copy } from '@/api/types';
-import { Btn, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, copySub, displayName, mxn, tap } from '@/components/ui';
+import { Btn, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, FadeSwap, copySub, displayName, mxn, tap } from '@/components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const SORTL = { recent: 'Recientes', name: 'Nombre', value: 'Valuación', code: 'Código', year: 'Año' } as const;
@@ -51,6 +51,7 @@ export default function Coleccion() {
       </View>
       <Segmented label="Cómo ver tu colección" value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', 'Todo'], ['themes', 'Temas']]} />
 
+      <FadeSwap swapKey={`${f.mode}|${f.theme}`}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} /> : !all.length ? (
         <Empty icon="collection" title="Tu colección está vacía" body="Busca o escanea un set, una minifigura o una pieza para registrar tu primer ejemplar." action={<Btn label="Ir a Explorar" icon="search" onPress={() => router.navigate('/')} />} />
       ) : f.mode === 'themes' && !f.theme ? (
@@ -89,14 +90,17 @@ export default function Coleccion() {
             <T v="caption">{list.length} {filtered ? (list.length === 1 ? 'resultado' : 'resultados') : list.length === 1 ? 'ejemplar' : 'ejemplares'} · {SORTL[f.sort]}</T>
             {filtered ? <Pressable accessibilityRole="button" onPress={f.clear} style={{ minHeight: 44, justifyContent: 'center' }}><T v="caption" color={c.text} style={{ textDecorationLine: 'underline', fontWeight: '600' }}>Limpiar</T></Pressable> : null}
           </View>
+          <FadeSwap swapKey={`${f.view}|${f.type}|${f.theme}|${f.sort}|${f.condition}|${f.presentation}|${f.integrity}`}>
           {!list.length ? <Empty icon="filters" title="Nada coincide" body="Cambia la búsqueda o los filtros." action={<Btn label="Limpiar" variant="secondary" onPress={f.clear} />} />
             : f.view === 'grid' ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {list.map((cp) => <View key={cp.cid} style={{ width: '47.5%' }}><GridTile item={cp.item} title={displayName(cp.item)} sub={copySub(cp)} warn={cp.integrity === 'incompleto'} badge={cp.type === 'part' ? `× ${cp.quantity}` : undefined} onPress={() => open(cp.cid)} /></View>)}
               </View>
             ) : list.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => open(cp.cid)} />)}
+          </FadeSwap>
         </>
       )}
+      </FadeSwap>
     </Screen>
   );
 }

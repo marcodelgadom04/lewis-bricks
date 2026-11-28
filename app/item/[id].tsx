@@ -53,7 +53,7 @@ export default function ItemScreen() {
         ...(it.type === 'set' ? [['Minifiguras', String(it.minifigCount)] as [string, string]] : []),
         ['Ref. nuevo', <Price value={it.prices.nuevo?.avg} />], ['Ref. usado', <Price value={it.prices.usado?.avg} />],
       ]} />
-      <T v="caption" style={{ marginTop: 8 }}>{ref ? (ref.source === 'bricklink' ? 'Precio promedio de ventas en BrickLink (6 meses).' : 'Precio de muestra: conecta BrickLink para precios reales.') : 'Sin referencia de precio todavía.'} Catálogo: Rebrickable.</T>
+      <T v="caption" style={{ marginTop: 8 }}>{ref ? 'Precio promedio de ventas en BrickLink (últimos 6 meses).' : 'Sin precio de BrickLink por ahora.'} Catálogo: Rebrickable.</T>
     </Screen>
   );
 }

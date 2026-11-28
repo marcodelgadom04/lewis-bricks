@@ -3,7 +3,7 @@
 App Expo SDK 58 (React Native 0.88, Expo Router) para iOS, Android y web. Implementa el sistema de diseño aprobado ("Instrumento óptico").
 
 ## Lo que hace
-- **Explorar**: buscador por nombre o código (incluye nombres en español), filtros Sets/Minifiguras/Piezas y cámara a la derecha.
+- **Explorar**: buscador por nombre o código, filtros Sets/Minifiguras/Piezas, cuadrícula de 2 columnas con alta rápida y cámara a la derecha.
 - **Cámara**: identifica sets o minifiguras con Brickognize (vía backend), muestra candidatos y abre el registro. Contempla permiso denegado, cámara no disponible y sin coincidencias.
 - **Registrar ejemplar** (sheet nativo):
   - Set: condición, si está armado, integridad (+ faltantes), caja, instructivo y **qué minifiguras del set vienen** (lista real con foto).

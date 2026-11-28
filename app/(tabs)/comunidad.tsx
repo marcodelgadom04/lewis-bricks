@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollectors, useMe, usePosts, useUpdateSettings } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { CollectorRow, Empty, ErrorBox, Icon, IconBtn, Loading, PostCard, Screen, Segmented, T } from '@/components/ui';
+import { CollectorRow, Empty, ErrorBox, FadeSwap, Icon, IconBtn, Loading, PostCard, Screen, Segmented, T } from '@/components/ui';
 
 export default function Comunidad() {
   const { c } = useTheme(); const router = useRouter();
@@ -20,6 +20,7 @@ export default function Comunidad() {
         <IconBtn name="share" label="Compartir un ejemplar" onPress={() => router.push('/publicar')} />
       </View>
       <View style={{ marginVertical: 14 }}><Segmented label="Vista de comunidad" value={tab} onChange={setTab} options={[['people', 'Coleccionistas'], ['feed', 'Publicaciones']]} /></View>
+      <FadeSwap swapKey={tab}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} /> : tab === 'people' ? (
         <>
           <T v="caption" style={{ marginBottom: 10 }}>{cols.data?.items.length ?? 0} coleccionistas con colección pública.</T>
@@ -34,6 +35,7 @@ export default function Comunidad() {
       ) : !posts.data?.items.length ? <Empty icon="community" title="Aún no hay publicaciones" body="Comparte un set o una minifigura de tu colección." /> : (
         posts.data.items.map((p) => <PostCard key={p.id} post={p} onAuthor={() => router.push({ pathname: '/user/[username]', params: { username: p.author.username } })} onItem={() => router.push({ pathname: '/item/[id]', params: { id: p.item.id, u: p.author.username } })} />)
       )}
+      </FadeSwap>
     </Screen>
   );
 }

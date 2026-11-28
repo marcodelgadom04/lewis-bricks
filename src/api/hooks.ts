@@ -8,7 +8,7 @@ export const useSearch = (q: string, type: string) => useQuery({
   queryKey: ['search', q, type], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
   queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
 });
-export const useFeatured = () => useQuery({ queryKey: ['featured'], queryFn: () => api<{ items: Item[] }>('/catalog/featured'), staleTime: 3600_000 });
+export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`) });
 export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection') }); };
 export const useCollectors = () => useQuery({ queryKey: ['collectors'], queryFn: () => api<{ items: Collector[] }>('/community/collectors') });

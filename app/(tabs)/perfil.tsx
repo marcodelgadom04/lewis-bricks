@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
 import { API_URL, api } from '@/api/client';
@@ -101,7 +102,9 @@ export default function Perfil() {
           <Btn label="Cancelar" variant="ghost" onPress={() => setConfirmDelete(false)} />
         </View>
       ) : null}
-      <T v="caption" center style={{ marginTop: 22 }}>Lewis Bricks 2.0 · LEGO® es una marca del Grupo LEGO, que no patrocina esta app.</T>
+      <T v="caption" center style={{ marginTop: 22 }}>Lewis Bricks {Constants.expoConfig?.version ?? ''} · LEGO® es una marca del Grupo LEGO, que no patrocina esta app.</T>
+      {/* Aviso obligatorio de los términos del API de BrickLink (texto literal). */}
+      <T v="caption" center style={{ marginTop: 6 }}>The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</T>
     </Screen>
   );
 }

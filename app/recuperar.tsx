@@ -30,8 +30,8 @@ function Recuperar() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#15181B' }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: ins.top + 8, paddingBottom: ins.bottom + 16 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: '#15181B' }}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: ins.top + 8, paddingBottom: ins.bottom + 16 }} keyboardShouldPersistTaps="handled">
         <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
         <T v="title" color="#ECEDEA" style={{ marginTop: 12 }} accessibilityRole="header">Recuperar contraseña</T>
         <T v="caption" color="#A6ADB4" style={{ marginTop: 6, marginBottom: 18 }}>{step === 'email' ? 'Te enviaremos un código de 6 dígitos a tu correo.' : `${info} Revisa tu bandeja de entrada y spam.`}</T>
@@ -41,7 +41,7 @@ function Recuperar() {
             {err ? <ErrorBox message={err} /> : null}
             <Btn label="Enviar código" icon="share" loading={busy} disabled={!email.includes('@')} onPress={sendCode} style={{ marginTop: 16 }} />
           </> : <>
-            <Field label="Código" value={code} onChange={(s) => setCode(s.replace(/\D/g, '').slice(0, 6))} placeholder="000000" keyboardType="number-pad" autoCapitalize="none" maxLength={6} />
+            <Field label="Código" value={code} onChange={(s) => setCode(s.replace(/\D/g, '').slice(0, 6))} placeholder="000000" hint={`${code.length}/6 dígitos`} keyboardType="number-pad" autoCapitalize="none" maxLength={6} />
             <Field label="Nueva contraseña" value={password} onChange={setPassword} secure autoCapitalize="none" hint="Mínimo 8 caracteres" />
             {err ? <ErrorBox message={err} /> : null}
             <Btn label="Guardar y entrar" icon="check" loading={busy} disabled={code.length !== 6 || password.length < 8} onPress={reset} style={{ marginTop: 16 }} />
@@ -50,6 +50,7 @@ function Recuperar() {
         </Glass>
         <T v="caption" color="#8B9299" style={{ marginTop: 14 }}>Si creaste tu cuenta con Apple o Google, también puedes usar este paso para ponerle una contraseña.</T>
       </ScrollView>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: '#15181B', opacity: 0.96 }} />
     </KeyboardAvoidingView>
   );
 }

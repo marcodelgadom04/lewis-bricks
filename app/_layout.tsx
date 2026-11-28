@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { useAuth } from '@/store/auth';
 import { useMe } from '@/api/hooks';
+import { SHEET_DETENT } from '@/components/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
@@ -34,7 +35,7 @@ function Nav() {
   const seg = useSegments();
   const authScreen = seg[0] === 'login' || seg[0] === 'recuperar'; // siempre oscuras
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.bg).catch(() => {}); }, [c.bg]);
-  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [0.92], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
+  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [SHEET_DETENT], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
   return (
     <>
       <StatusBar style={authScreen || mode === 'dark' ? 'light' : 'dark'} />

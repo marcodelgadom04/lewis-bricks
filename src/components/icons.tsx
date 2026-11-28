@@ -83,6 +83,9 @@ export const IconRetry = (p: IconProps) => (
 export const IconEyeoff = (p: IconProps) => (
   <Base {...p}><Path d="M4 4l16 16" /><Path d="M9.6 6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.4 7.6A17 17 0 0 0 2.5 12S6 18.5 12 18.5a9.6 9.6 0 0 0 4-.9" /></Base>
 );
+export const IconEye = (p: IconProps) => (
+  <Base {...p}><Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><Path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" /></Base>
+);
 export const IconFlash = (p: IconProps) => (
   <Base {...p}><Path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z" /></Base>
 );
@@ -129,5 +132,5 @@ export const IconBook = (p: IconProps) => (
   <Base {...p}><Path d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v12.5H7.5A2.5 2.5 0 0 1 5 17z" /><Path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H18" /></Base>
 );
 
-export const Icons = { search: IconSearch, camera: IconCamera, set: IconSet, fig: IconFig, part: IconPart, collection: IconCollection, grid: IconGrid, list: IconList, community: IconCommunity, filters: IconFilters, privacy: IconPrivacy, close: IconClose, back: IconBack, chev: IconChev, check: IconCheck, plus: IconPlus, minus: IconMinus, alert: IconAlert, sort: IconSort, share: IconShare, retry: IconRetry, eyeoff: IconEyeoff, flash: IconFlash, nocam: IconNocam, gear: IconGear, bell: IconBell, moon: IconMoon, palette: IconPalette, user: IconUser, pencil: IconPencil, download: IconDownload, logout: IconLogout, trash: IconTrash, tag: IconTag, globe: IconGlobe, box: IconBox, book: IconBook } as const;
+export const Icons = { search: IconSearch, camera: IconCamera, set: IconSet, fig: IconFig, part: IconPart, collection: IconCollection, grid: IconGrid, list: IconList, community: IconCommunity, filters: IconFilters, privacy: IconPrivacy, close: IconClose, back: IconBack, chev: IconChev, check: IconCheck, plus: IconPlus, minus: IconMinus, alert: IconAlert, sort: IconSort, share: IconShare, retry: IconRetry, eyeoff: IconEyeoff, eye: IconEye, flash: IconFlash, nocam: IconNocam, gear: IconGear, bell: IconBell, moon: IconMoon, palette: IconPalette, user: IconUser, pencil: IconPencil, download: IconDownload, logout: IconLogout, trash: IconTrash, tag: IconTag, globe: IconGlobe, box: IconBox, book: IconBook } as const;
 export type IconName = keyof typeof Icons;

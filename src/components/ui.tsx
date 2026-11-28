@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
@@ -111,18 +111,37 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: Platform.OS === 'android' ? 8 : 10, borderWidth: 1, borderColor: selected ? c.selBg : c.border, backgroundColor: selected ? c.selBg : c.surface,
         flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      {icon && <Icon name={icon} size={20} color={selected ? c.selFg : c.text} />}<T v="callout" color={selected ? c.selFg : c.text}>{label}</T>
+      {icon && <Icon name={icon} size={20} color={selected ? c.selFg : c.text} />}<T v="callout" color={selected ? c.selFg : c.text} style={{ flexShrink: 1 }}>{label}</T>
     </Pressable>
   );
 }
+/** Indicador que se desliza bajo la opción activa (segmentados y cuadrícula/lista). */
+function useSlider(index: number, count: number) {
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const seg = w > 0 ? (w - 6 - 2 * (count - 1)) / count : 0;
+  const first = useRef(true);
+  useEffect(() => {
+    if (!seg) return;
+    const to = index * (seg + 2);
+    if (first.current) { x.setValue(to); first.current = false; return; }
+    Animated.spring(x, { toValue: to, useNativeDriver: true, damping: 20, stiffness: 260, mass: 0.7 }).start();
+  }, [index, seg]);
+  return { seg, x, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width) };
+}
+
 export function Segmented<V extends string>({ value, options, onChange, label }: { value: V; options: [V, string][]; onChange: (v: V) => void; label: string }) {
   const { c } = useTheme();
+  const idx = Math.max(0, options.findIndex(([v]) => v === value));
+  const { seg, x, onLayout } = useSlider(idx, options.length);
+  const r = Platform.OS === 'android' ? 21 : 9;
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+    <View onLayout={onLayout} accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: r, backgroundColor: c.surface, transform: [{ translateX: x }], shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} /> : null}
       {options.map(([v, l]) => (
-        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: value === v }} onPress={() => { tap(); onChange(v); }}
-          style={{ flex: 1, minHeight: MIN_TOUCH, borderRadius: Platform.OS === 'android' ? 21 : 9, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.surface : 'transparent' }}>
-          <T v="callout" color={value === v ? c.text : c.text2} style={{ fontWeight: '600' }}>{l}</T>
+        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: value === v }} onPress={() => { if (v === value) return; tap(); onChange(v); }}
+          style={{ flex: 1, minHeight: MIN_TOUCH, borderRadius: r, alignItems: 'center', justifyContent: 'center', backgroundColor: !seg && value === v ? c.surface : 'transparent' }}>
+          <T v="callout" color={value === v ? c.text : c.text2} style={{ fontWeight: '600' }} lines={1}>{l}</T>
         </Pressable>
       ))}
     </View>
@@ -130,16 +149,41 @@ export function Segmented<V extends string>({ value, options, onChange, label }:
 }
 export function ViewToggle({ value, onChange }: { value: 'grid' | 'list'; onChange: (v: 'grid' | 'list') => void }) {
   const { c } = useTheme();
+  const { seg, x, onLayout } = useSlider(value === 'grid' ? 0 : 1, 2);
+  const r = Platform.OS === 'android' ? 21 : 9;
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+    <View onLayout={onLayout} style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: r, backgroundColor: c.surface, transform: [{ translateX: x }] }} /> : null}
       {(['grid', 'list'] as const).map((v) => (
-        <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === 'grid' ? 'Ver en cuadrícula' : 'Ver en lista'} accessibilityState={{ selected: value === v }} onPress={() => { tap(); onChange(v); }}
-          style={{ width: 40, height: MIN_TOUCH - 6, borderRadius: Platform.OS === 'android' ? 21 : 9, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.surface : 'transparent' }}>
+        <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === 'grid' ? 'Ver en cuadrícula' : 'Ver en lista'} accessibilityState={{ selected: value === v }} onPress={() => { if (v === value) return; tap(); onChange(v); }}
+          style={{ width: 40, height: MIN_TOUCH - 6, borderRadius: r, alignItems: 'center', justifyContent: 'center', backgroundColor: !seg && value === v ? c.surface : 'transparent' }}>
           <Icon name={v} size={20} color={value === v ? c.text : c.text2} />
         </Pressable>
       ))}
     </View>
   );
+}
+
+/** Anima el siguiente cambio de layout (filtros que agregan/quitan tarjetas). Respeta "Reducir movimiento". */
+let reduceMotion = false;
+AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceMotion = v; }).catch(() => {});
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduceMotion = v; });
+export function animateLayout() {
+  if (reduceMotion || Platform.OS === 'web') return;
+  LayoutAnimation.configureNext({ duration: 240, create: { type: 'easeInEaseOut', property: 'opacity' }, update: { type: 'spring', springDamping: 0.85 }, delete: { type: 'easeInEaseOut', property: 'opacity' } });
+}
+
+/** Al cambiar `swapKey` (filtro, pestaña, vista) el contenido entra con un fundido y un leve desplazamiento. */
+export function FadeSwap({ swapKey, children, style }: { swapKey: string; children: React.ReactNode; style?: ViewStyle }) {
+  const v = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (reduceMotion) return;
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [swapKey]);
+  return <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }, style]}>{children}</Animated.View>;
 }
 export function ChoiceGroup<V extends string>({ label, value, options, onChange, error }: { label: string; value: V | null; options: [V, string, string?][]; onChange: (v: V) => void; error?: boolean }) {
   const { c } = useTheme();
@@ -168,8 +212,8 @@ export function CheckChip({ label, on, onPress, icon }: { label: string; on: boo
   const { c } = useTheme();
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => { tap(); onPress(); }}
-      style={{ minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.bg, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name={on ? 'check' : icon ?? 'tag'} size={20} color={on ? c.selFg : c.text} /><T v="callout" color={on ? c.selFg : c.text}>{label}</T>
+      style={{ minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.bg, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', paddingVertical: 6 }}>
+      <Icon name={on ? 'check' : icon ?? 'tag'} size={20} color={on ? c.selFg : c.text} /><T v="callout" color={on ? c.selFg : c.text} style={{ flexShrink: 1 }}>{label}</T>
     </Pressable>
   );
 }
@@ -419,7 +463,7 @@ export function Screen({ children, scroll = true, tabs = true, refresh, ...rest 
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={pad} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={pad} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>
       {/* Fondo bajo la barra de estado: el contenido no se encima con la hora al hacer scroll. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: c.bg, opacity: 0.96 }} />
     </View>
@@ -443,13 +487,36 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
 export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
-  const { c } = useTheme(); const [f, setF] = React.useState(false);
+  const { c } = useTheme(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
+  const form = React.useContext(FormScroll); const box = useRef<any>(null);
+  const revealOnFocus = () => {
+    if (!form || !box.current) return;
+    // Cuando el teclado ya está arriba, mide campo y teclado en coordenadas de ventana y desplaza lo necesario.
+    // Dos pasadas: la hoja iOS crece y el espacio del teclado se agrega mientras anima.
+    const pass = () => {
+      const kb = Keyboard.metrics(); if (!kb) return;
+      box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+        const overlap = y + h + 16 - kb.screenY;
+        if (overlap > 0) form.ref.current?.scrollTo({ y: form.offset.current + overlap, animated: true });
+      });
+    };
+    setTimeout(pass, 350); setTimeout(pass, 750);
+  };
   return (
-    <View style={{ marginTop: 18, gap: 6 }}>
+    <View ref={box} collapsable={false} style={{ marginTop: 18, gap: 6 }}>
       <T v="label">{label}</T>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
-        onFocus={() => setF(true)} onBlur={() => setF(false)} accessibilityLabel={label}
-        style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />
+      <View>
+        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure && !show} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
+          autoCorrect={secure ? false : undefined} textContentType={secure ? 'password' : undefined}
+          onFocus={() => { setF(true); revealOnFocus(); }} onBlur={() => setF(false)} accessibilityLabel={label}
+          style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingLeft: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />
+        {secure ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => { tap(); setShow(!show); }} hitSlop={4}
+            style={{ position: 'absolute', right: 4, top: 4, bottom: 4, width: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={show ? 'eyeoff' : 'eye'} size={20} color={c.text2} />
+          </Pressable>
+        ) : null}
+      </View>
       {hint ? <T v="caption">{hint}</T> : null}
     </View>
   );
@@ -466,4 +533,61 @@ export function Pressable2({ children, on, onPress, label, row }: { children: Re
       {children}
     </Pressable>
   );
+}
+
+type FormScrollCtx = { ref: React.RefObject<any>; offset: React.MutableRefObject<number> };
+const FormScroll = React.createContext<FormScrollCtx | null>(null);
+/**
+ * ScrollView para formularios: se ajusta al teclado y, al enfocar un <Field>, lo desplaza a la vista.
+ * Úsalo en toda pantalla u hoja con campos de texto (en lugar de un ScrollView suelto).
+ */
+export function FormScrollView({ scrollRef, children, onScroll, ...rest }: ScrollViewProps & { scrollRef?: React.RefObject<any>; children: React.ReactNode }) {
+  const own = useRef<any>(null); const ref = scrollRef ?? own; const offset = useRef(0);
+  const [kbH, setKbH] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const s1 = Keyboard.addListener('keyboardWillShow', (e) => setKbH(e.endCoordinates.height));
+    const s2 = Keyboard.addListener('keyboardWillHide', () => setKbH(0));
+    return () => { s1.remove(); s2.remove(); };
+  }, []);
+  return (
+    <FormScroll.Provider value={{ ref, offset }}>
+      <ScrollView ref={ref} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
+        scrollEventThrottle={16} onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.y; onScroll?.(e); }} {...rest}>
+        {children}
+        {/* Espacio del teclado: permite desplazar el último campo por encima de él (dentro de hojas iOS no hay inset automático). */}
+        {kbH ? <View style={{ height: kbH }} /> : null}
+      </ScrollView>
+    </FormScroll.Provider>
+  );
+}
+
+/** Altura de las hojas (formSheet) como fracción de la pantalla. */
+export const SHEET_DETENT = 0.92;
+
+/** true mientras el teclado está abierto. */
+export function useKeyboardVisible() {
+  const [v, setV] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setV(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setV(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return v;
+}
+
+/**
+ * Contenedor de hoja con campos de texto. En iOS la hoja crece al abrir el teclado, así que no se usa
+ * KeyboardAvoidingView: el ScrollView de la hoja lleva `automaticallyAdjustKeyboardInsets` y el pie se oculta con <SheetFooter>.
+ */
+export function SheetKeyboard({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  if (Platform.OS === 'android') return <KeyboardAvoidingView behavior="height" style={[{ flex: 1 }, style]}>{children}</KeyboardAvoidingView>;
+  return <View style={[{ flex: 1 }, style]}>{children}</View>;
+}
+
+/** Pie fijo de una hoja (botón principal). Se oculta mientras se escribe para no encimarse con el teclado. */
+export function SheetFooter({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  const { c } = useTheme(); const ins = useSafeAreaInsets(); const kb = useKeyboardVisible();
+  if (kb) return null;
+  return <View style={[{ padding: 16, paddingBottom: Math.max(ins.bottom, 16), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }, style]}>{children}</View>;
 }

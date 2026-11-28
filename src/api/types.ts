@@ -4,7 +4,7 @@ export type Presentation = 'sellado' | 'armado' | 'desarmado';
 export type Integrity = 'completo' | 'incompleto' | 'sin revisar';
 
 export type Item = { id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
-export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink' | 'muestra'; fetchedAt: string };
+export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink'; fetchedAt: string };
 export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
 
 export type Copy = {

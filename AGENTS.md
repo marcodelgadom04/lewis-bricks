@@ -1,0 +1,108 @@
+# Lewis Bricks · Reglas para agentes (frontend)
+
+App Expo SDK 58 (React Native, Expo Router) para iOS, Android y web. Dirección visual: **"Instrumento óptico"**.
+Este archivo es obligatorio para cualquier agente o persona que modifique la app. Si una regla no te deja hacer algo, cambia la regla aquí (con motivo) en lugar de saltártela.
+
+## 1. Reglas de oro
+
+1. **Nada hardcodeado.** Todo dato visible (catálogo, precios, usuarios, populares, comunidad) viene del backend (`src/api/hooks.ts`). Prohibido: arreglos de ejemplo, precios inventados, usuarios demo, listas curadas a mano, traducciones de nombres de sets escritas a mano.
+2. **Solo componentes del sistema.** Las pantallas se arman con `src/components/ui.tsx` e íconos de `src/components/icons.tsx`. Si falta algo, se agrega ahí como componente reutilizable, documentado en la tabla de la sección 4.
+3. **Solo tokens.** Colores: `useTheme().c` (nunca hex en pantallas, salvo las pantallas siempre oscuras de la sección 6). Tipografía: `<T v="…">`. Medidas: `space`, `radius`, `touch`, `layout` de `src/theme/tokens.ts`.
+4. **Nada se encima.** Ningún texto se sobrepone a botones, a la barra de estado, al encabezado de una hoja ni a la barra de pestañas. Las reglas de la sección 5 son obligatorias.
+5. **Todo en español (México)**, incluidos errores de terceros (Apple, Google, red). Tono directo, sin tecnicismos.
+6. **Accesibilidad mínima:** área táctil ≥ `MIN_TOUCH` (44 iOS / 48 Android), `accessibilityRole` y `accessibilityLabel` en todo lo pulsable, contraste ≥ 4.5:1, respetar Dynamic Type (los `maxScale` del token) y "Reducir movimiento".
+7. **Verificar en simulador iOS** (y Android cuando aplique) antes de dar algo por terminado: con teclado abierto, con textos largos, en claro y oscuro.
+
+## 2. Tokens (`src/theme/tokens.ts`)
+
+| Grupo | Valores clave | Uso |
+|---|---|---|
+| `palette.light/dark` | `bg`, `surface`, `surface2`, `text`, `text2`, `border`, `selBg/selFg`, `success`, `error`, `warn`, `photoBg`, `codeBg/codeFg` | Siempre vía `useTheme().c` |
+| `accents` | ámbar (por defecto), cobalto, ladrillo, grafito | Lo elige el usuario en Perfil. Solo para códigos y detalles, nunca para fondos grandes |
+| `type` | display 32 · title 24 · headline 18 · body 16 · callout 15 · caption 13 · label 12 MAYÚS · code mono 14 · price mono 17 · priceLg 26 | Siempre `<T v="…">` |
+| Fuentes | Sora (títulos) · IBM Plex Sans (texto) · IBM Plex Mono (códigos y precios) | Cargadas en `app/_layout.tsx` |
+| `space` | 4, 8, 12, 16, 20, 24, 32, 40, 56 | Márgenes de pantalla: 16. Separación entre tarjetas: 12. Entre secciones: 22 |
+| `radius` | código 6 · miniatura 10 · control 12 · campo 14 · tarjeta 16 · hoja 28 | — |
+| `touch` | iOS 44 · Android 48 · botón principal 52 | — |
+| `motion` | press 120 ms (escala 0.97) · select 180 · focus 220 · sheet 300 | Con "Reducir movimiento" se apaga |
+
+## 3. Navegación
+
+- **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`, barra flotante de vidrio). No agregar pestañas.
+- **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
+- **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
+- **Cámara**: `fullScreenModal`, siempre oscura.
+- **Barra de estado**: se controla con `statusBarStyle` en las opciones del Stack (no con `<StatusBar>` suelto).
+
+## 4. Componentes (`src/components/ui.tsx`)
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `Screen` | Contenedor de pantalla con scroll | Agrega margen superior seguro, fondo bajo la barra de estado y espacio para la barra de pestañas. `tabs={false}` en pantallas de detalle |
+| `T` | Todo texto | `v` = estilo tipográfico; `lines` para truncar |
+| `Btn` | Botón (`primary`, `secondary`, `ghost`, `danger`) | Alto 52. Lleva `loading` y `disabled` |
+| `IconBtn` | Botón de ícono (cerrar, volver) | 44×44 mínimo |
+| `Chip` / `CheckChip` | Filtro o selección múltiple | El texto se ajusta a varias líneas, nunca se sale del borde |
+| `Segmented` | 2 a 3 opciones excluyentes | Indicador deslizante animado |
+| `ViewToggle` | Cuadrícula / lista | Indicador deslizante animado |
+| `ChoiceGroup` | Pregunta obligatoria con opciones grandes | Se usa en el registro de ejemplar |
+| `TypeTile` | Contador que filtra (Sets/Minifiguras/Piezas) | — |
+| `SearchField` | Buscador (con botón de cámara opcional) | — |
+| `Field` | Campo de texto | `secure` agrega el ojito para mostrar u ocultar. Dentro de `FormScrollView` se desplaza solo para quedar sobre el teclado |
+| `FormScrollView` | ScrollView de formularios y hojas | **Obligatorio** en cualquier hoja o pantalla con `Field` |
+| `SheetKeyboard` + `SheetFooter` | Estructura de hoja con campos | `SheetFooter` lleva el botón principal y se oculta mientras se escribe |
+| `Photo` | Imagen de catálogo | Fondo neutro, retícula, placeholder si la imagen falla. `code` muestra la etiqueta del código |
+| `CatalogTile` | Tarjeta compacta de catálogo (cuadrícula de 2) | Botón + para registrar; "ya lo tienes" |
+| `GridTile` / `InventoryRow` | Ejemplar en cuadrícula / lista | `hideCode` cuando el código ya aparece abajo |
+| `Row` / `Group` / `SwitchRow` | Filas de ajustes | El valor de la derecha se ajusta (máx. 42 %) y nunca pisa la etiqueta |
+| `Glass` | Superficie de vidrio | Solo navegación y elementos flotantes |
+| `Empty` / `ErrorBox` / `Loading` | Estados vacío / error / carga | Toda pantalla con datos remotos debe cubrir los tres |
+| `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
+| `animateLayout()` | Anima el reacomodo de tarjetas | Llamarlo justo antes de cambiar un filtro (el store `useCol` ya lo hace) |
+
+## 5. Reglas anti-encimado (obligatorias)
+
+1. **Hojas (formSheet):** encabezado con `backgroundColor: c.surface` y `zIndex: 2`. El cuerpo va en `<View style={{ flex: 1, overflow: 'hidden' }}><FormScrollView …>`. **No uses `collapsable={false}`** en encabezado ni pie: rompe el layout de react-native-screens.
+2. **Teclado en hojas:** no uses `KeyboardAvoidingView` con offsets en iOS (la hoja crece al abrir el teclado). Usa `SheetKeyboard` + `FormScrollView` + `SheetFooter`.
+3. **Teclado en pantallas completas:** `Screen` y los ScrollView de login y recuperar llevan `automaticallyAdjustKeyboardInsets`.
+4. **Barra de estado:** las pantallas con scroll llevan un fondo bajo la barra de estado (`Screen` ya lo trae; en pantallas propias, replícalo).
+5. **Barra de pestañas:** el contenido de las pestañas termina con `paddingBottom` ≥ 110 + safe area (`Screen` ya lo hace). Lo que vaya al final de una pestaña (confirmaciones, avisos) nunca debe quedar bajo la barra; para confirmar acciones destructivas usa `Alert.alert` nativo.
+6. **Textos largos:** todo texto junto a un botón o valor lleva `flexShrink: 1` o `lines`. Prueba con nombres reales largos de Rebrickable.
+7. **Insignias sobre fotos:** no se enciman con la retícula ni entre sí (`Photo` ya oculta la esquina cuando hay código; `CatalogTile` usa `showReticle={false}`).
+8. **Superposición intencional prohibida** en miniaturas (nada de apilar con márgenes negativos): usa `gap`.
+
+## 6. Pantallas siempre oscuras
+
+`login`, `recuperar` y `camara` se envuelven en `<ThemeProvider pref="dark" accent="ambar">` para que **todos** los componentes usen la paleta oscura. No sobrescribas el `backgroundColor` de un `Btn` a mano: eso deja texto blanco sobre blanco.
+
+## 7. Movimiento
+
+- Cambios de filtro o vista: `animateLayout()` + `FadeSwap` con la clave del estado.
+- Segmentados: indicador con resorte (ya incluido).
+- Pulsar: escala 0.97. Todo respeta "Reducir movimiento" (`AccessibilityInfo`).
+- No agregar librerías de animación nativas sin reconstruir la app (Reanimated no está instalado).
+
+## 8. Formularios y cuentas
+
+- Contraseñas: siempre `Field secure` (trae el ojito). Mínimo 8 caracteres.
+- Código de verificación: exactamente 6 dígitos (`keyboardType="number-pad"`, `maxLength={6}`, se filtran no dígitos y se muestra el contador). El backend también lo valida.
+- Apple y Google: errores nativos traducidos (`src/api/social.ts`).
+- No crear contraseñas locales, cuentas demo ni atajos de login.
+
+## 9. Datos y API
+
+- Todo pasa por `src/api/client.ts` + hooks de TanStack Query en `src/api/hooks.ts`.
+- Precios: solo BrickLink (backend, caché máx. 6 h). Si no hay precio se muestra "Sin precio de BrickLink por ahora".
+- Aviso legal obligatorio de BrickLink en Perfil (no quitarlo).
+- `EXPO_PUBLIC_*` es público: nunca pongas llaves secretas en el frontend.
+
+## 10. Comandos
+
+```bash
+npm install
+npx expo start                          # Metro
+npx tsc --noEmit                        # Debe quedar sin errores antes de cada commit
+LANG=en_US.UTF-8 npx expo run:ios       # Build nativa (pods requieren UTF-8)
+```
+
+Todo cambio debe pasar `npx tsc --noEmit`, una revisión en el simulador y una revisión humana y de seguridad antes de producción.

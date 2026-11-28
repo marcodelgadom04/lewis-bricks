@@ -2,7 +2,7 @@ import React, { useMemo, useState, useDeferredValue } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCollection, useFeatured, useSearch } from '@/api/hooks';
-import { CatalogTile, Chip, Empty, ErrorBox, Loading, Screen, SearchField, T } from '@/components/ui';
+import { CatalogTile, Chip, Empty, ErrorBox, FadeSwap, Loading, Screen, SearchField, T, animateLayout } from '@/components/ui';
 
 const TYPES: [string, string, any][] = [['all', 'Todo', undefined], ['set', 'Sets', 'set'], ['fig', 'Minifiguras', 'fig'], ['part', 'Piezas', 'part']];
 
@@ -11,7 +11,7 @@ export default function Explorar() {
   const [q, setQ] = useState(''); const [type, setType] = useState('all');
   const dq = useDeferredValue(q);
   const search = useSearch(dq, type);
-  const featured = useFeatured();
+  const featured = useFeatured(type);
   const col = useCollection();
   const owned = useMemo(() => { const m = new Map<string, number>(); col.data?.items.forEach((i) => m.set(i.catalogId, (m.get(i.catalogId) ?? 0) + 1)); return m; }, [col.data]);
   const open = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
@@ -22,11 +22,12 @@ export default function Explorar() {
       <T v="display" style={{ marginTop: 10, marginBottom: 14 }} accessibilityRole="header">Explorar</T>
       <SearchField value={q} onChange={setQ} placeholder="Nombre o código, p. ej. 75192" onCamera={() => router.push('/camara')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-        {TYPES.map(([v, l, ic]) => <Chip key={v} label={l} icon={ic} selected={type === v} onPress={() => setType(v)} />)}
+        {TYPES.map(([v, l, ic]) => <Chip key={v} label={l} icon={ic} selected={type === v} onPress={() => { if (v === type) return; animateLayout(); setType(v); }} />)}
       </ScrollView>
+      <FadeSwap swapKey={`${type}|${dq.trim() ? 'q' : 'f'}`}>
       {!dq.trim() ? (
         <>
-          <T v="headline" style={{ marginTop: 22 }}>Populares</T>
+          <T v="headline" style={{ marginTop: 22 }}>{(featured.data?.popularCount ?? 0) >= 6 ? 'Populares' : 'Novedades del catálogo'}</T>
           <T v="caption" style={{ marginTop: 2, marginBottom: 12 }}>Escribe el número impreso en la caja o escanea el set o la minifigura.</T>
           {featured.isLoading ? <Loading /> : featured.error ? <ErrorBox message={(featured.error as Error).message} onRetry={() => featured.refetch()} /> : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -44,6 +45,7 @@ export default function Explorar() {
           </View>
         </>
       )}
+      </FadeSwap>
     </Screen>
   );
 }

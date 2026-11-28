@@ -8,11 +8,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { recognizePhoto } from '@/api/hooks';
 import type { Recognition } from '@/api/types';
 import { Btn, Icon, IconBtn, Photo, T, displayName, tap } from '@/components/ui';
+import { ThemeProvider } from '@/theme/theme';
 
 const W = '#F2F2EF';
 type Status = 'live' | 'analyzing' | 'results' | 'nomatch' | 'error';
 
-export default function Camara() {
+// La cámara siempre es oscura: botones y textos usan la paleta oscura para que se lean sobre el visor.
+export default function CamaraScreen() { return <ThemeProvider pref="dark" accent="ambar"><Camara /></ThemeProvider>; }
+
+function Camara() {
   const router = useRouter(); const ins = useSafeAreaInsets();
   const [perm, requestPerm] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
@@ -57,14 +61,14 @@ export default function Camara() {
   const stateCard = (icon: any, title: string, body: string, primary: React.ReactNode) => (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,13,14,0.86)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]} accessibilityRole="alert">
       <Icon name={icon} size={28} color={W} /><T v="headline" color={W} center>{title}</T><T v="caption" color="#BFC2BE" center>{body}</T>
-      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label="Buscar a mano" variant="secondary" onPress={manual} style={{ borderColor: 'rgba(255,255,255,0.3)' }} /></View>
+      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label="Buscar a mano" variant="secondary" icon="search" onPress={manual} /></View>
     </View>
   );
 
   let body: React.ReactNode;
   if (!perm) body = <ActivityIndicator color={W} style={{ flex: 1 }} />;
   else if (!perm.granted) body = <View style={{ flex: 1 }}>{stateCard('privacy', 'Sin acceso a la cámara', perm.canAskAgain ? 'Permite el acceso para identificar sets y minifiguras con una foto.' : 'Actívalo en Ajustes › Lewis Bricks › Cámara. Mientras, busca por nombre o código.',
-    perm.canAskAgain ? <Btn label="Permitir cámara" onPress={requestPerm} style={{ backgroundColor: W }} /> : <Btn label="Abrir Ajustes" onPress={() => Linking.openSettings()} />)}</View>;
+    perm.canAskAgain ? <Btn label="Permitir cámara" icon="camera" onPress={requestPerm} /> : <Btn label="Abrir Ajustes" onPress={() => Linking.openSettings()} />)}</View>;
   else if (camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', 'Cámara no disponible', 'Otra app la está usando o este dispositivo no tiene cámara.', <Btn label="Reintentar" icon="retry" onPress={() => setCamError(false)} />)}</View>;
   else body = (
     <View style={{ flex: 1, margin: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1C1E20' }}>
@@ -79,7 +83,7 @@ export default function Camara() {
         </T>
       </View>
       {status === 'analyzing' ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator color={W} size="large" /></View> : null}
-      {status === 'nomatch' ? stateCard('alert', 'Sin coincidencias', 'Acércate al número del set o encuadra la figura de frente con buena luz.', <Btn label="Repetir toma" icon="retry" onPress={retake} style={{ backgroundColor: W }} />) : null}
+      {status === 'nomatch' ? stateCard('alert', 'Sin coincidencias', 'Acércate al número del set o encuadra la figura de frente con buena luz.', <Btn label="Repetir toma" icon="retry" onPress={retake} />) : null}
       {status === 'error' ? stateCard('alert', 'No se pudo identificar', errMsg || 'El reconocimiento no está disponible.', <Btn label="Repetir toma" icon="retry" onPress={retake} />) : null}
     </View>
   );
@@ -100,18 +104,30 @@ export default function Camara() {
               </Pressable>); })}
           </ScrollView>
           <View style={{ gap: 8, marginTop: 6 }}>
-            <Btn label="Sí, es este" icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} style={{ backgroundColor: W }} />
-            <View style={{ flexDirection: 'row', gap: 8 }}><Btn label="Repetir toma" variant="secondary" onPress={retake} style={{ flex: 1, borderColor: 'rgba(255,255,255,0.3)' }} /><Btn label="Buscar a mano" variant="secondary" onPress={manual} style={{ flex: 1, borderColor: 'rgba(255,255,255,0.3)' }} /></View>
+            <Btn label="Sí, es este" icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
+            <View style={{ flexDirection: 'row', gap: 8 }}><Btn label="Repetir toma" variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label="Buscar a mano" variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
           </View>
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: ins.bottom + 20, paddingTop: 8 }}>
-          <Pressable accessibilityRole="button" onPress={manual} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, width: 120 }}><Icon name="search" size={20} color={W} /><T v="callout" color={W} style={{ fontWeight: '600' }}>Buscar a mano</T></Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: ins.bottom + 16, paddingTop: 8 }}>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {perm?.granted && !camError && status !== 'nomatch' && status !== 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="Buscar a mano" onPress={manual} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="search" size={20} color={W} /></View>
+              <T v="caption" color={W} style={{ fontWeight: '600' }}>Buscar a mano</T>
+            </Pressable> : null}
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Tomar foto" disabled={status !== 'live' || !perm?.granted || camError} onPress={capture}
-            style={({ pressed }) => ({ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: W, alignItems: 'center', justifyContent: 'center', opacity: status !== 'live' || !perm?.granted ? 0.35 : 1 })}>
+            style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: W, alignItems: 'center', justifyContent: 'center', opacity: status !== 'live' || !perm?.granted ? 0.35 : 1 }}>
             {({ pressed }) => <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: W, transform: [{ scale: pressed ? 0.88 : 1 }] }} />}
           </Pressable>
-          <View style={{ width: 120, alignItems: 'flex-end' }}>{status === 'nomatch' || status === 'error' ? <Pressable accessibilityRole="button" onPress={retake} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="retry" size={20} color={W} /><T v="callout" color={W}>Repetir</T></Pressable> : null}</View>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {status === 'nomatch' || status === 'error' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Repetir toma" onPress={retake} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="retry" size={20} color={W} /></View>
+                <T v="caption" color={W} style={{ fontWeight: '600' }}>Repetir</T>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       )}
     </View>

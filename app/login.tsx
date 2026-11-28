@@ -43,8 +43,8 @@ function Login() {
   return (
     <View style={{ flex: 1, backgroundColor: '#15181B' }}>
       <LinearGradient colors={['#23282D', '#15181B']} style={{ position: 'absolute', inset: 0 } as any} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: ins.top + 24, paddingBottom: ins.bottom + 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1 }}>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: ins.top + 24, paddingBottom: ins.bottom + 16 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', gap: 10, marginBottom: 24 }}>
             <Image source={require('../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 20 }} accessibilityLabel="Lewis Bricks" />
             <T v="display" color={PAPER} center>Lewis Bricks</T>
@@ -82,6 +82,7 @@ function Login() {
           <T v="caption" color="#8B9299" center style={{ marginTop: 16 }}>LEGO® es una marca del Grupo LEGO, que no patrocina, autoriza ni respalda esta app.</T>
         </ScrollView>
       </KeyboardAvoidingView>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: '#15181B', opacity: 0.96 }} />
     </View>
   );
 }

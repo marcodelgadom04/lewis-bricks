@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAddCopy, useCollection, useItem, useMe } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
 import type { Condition, Copy, Integrity, Presentation } from '@/api/types';
 import { useCol } from '@/store/ui';
-import { Btn, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName } from '@/components/ui';
+import { Btn, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
 
 export default function Registrar() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,7 +50,7 @@ export default function Registrar() {
     return (
       <View style={{ flex: 1, backgroundColor: c.surface }}>
         {header}
-        <View style={{ flex: 1, overflow: 'hidden' }}><ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 24, gap: 12 }}>
+        <View style={{ flex: 1, overflow: 'hidden' }}><FormScrollView contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 24, gap: 12 }}>
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }} accessibilityLiveRegion="assertive">
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.successBg, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={28} color={c.success} /></View>
             <T v="title" center>Guardado en tu colección</T>
@@ -68,15 +68,15 @@ export default function Registrar() {
           </View> : null}
           <Btn label="Ver en mi colección" icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { setCol({ mode: 'all', theme: null }); router.dismissAll?.(); router.navigate('/coleccion'); }} />
           <Btn label="Añadir otro ejemplar" variant="ghost" onPress={() => { setSaved(null); setCondition(null); setPresentation(null); setIntegrity(null); setMissing(''); setNote(''); }} />
-        </ScrollView></View>
+        </FormScrollView></View>
       </View>
     );
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
+    <SheetKeyboard style={{ backgroundColor: c.surface }}>
       {header}
-      <View style={{ flex: 1, overflow: 'hidden' }}><ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} ref={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1, overflow: 'hidden' }}><FormScrollView scrollRef={scroll} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         <ChoiceGroup label="Condición" value={condition} onChange={setCondition} error={err} options={[['nuevo', 'Nuevo', 'sin uso'], ['usado', 'Usado', 'con uso']]} />
         {it.type === 'set' ? <>
           <ChoiceGroup label="¿Está armado?" value={presentation} onChange={setPresentation} error={err} options={[['sellado', 'Sellado'], ['armado', 'Armado'], ['desarmado', 'Desarmado']]} />
@@ -111,11 +111,11 @@ export default function Registrar() {
         {it.type === 'part' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}><View><T v="label">Cantidad</T><T v="caption">{it.color ?? ''}</T></View><Stepper value={qty} min={1} max={9999} onChange={setQty} label="Cantidad" /></View> : null}
         <Field label="Nota privada (opcional)" value={note} onChange={setNote} placeholder="Dónde lo compraste…" maxLength={500} />
         {add.error ? <ErrorBox message={(add.error as Error).message} /> : null}
-      </ScrollView></View>
-      <View style={{ padding: 16, paddingBottom: Math.max(ins.bottom, 16), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface, gap: 6 }}>
+      </FormScrollView></View>
+      <SheetFooter style={{ gap: 6 }}>
         <Btn label="Guardar ejemplar" icon="check" onPress={save} loading={add.isPending} style={{ opacity: ready ? 1 : 0.5 }} accessibilityLabel={ready ? 'Guardar ejemplar' : 'Guardar ejemplar. Faltan respuestas'} />
         {!ready ? <T v="caption" center>Responde las preguntas para guardar</T> : null}
-      </View>
-    </KeyboardAvoidingView>
+      </SheetFooter>
+    </SheetKeyboard>
   );
 }

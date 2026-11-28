@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCollection, useMe, usePublish, useUpdateSettings } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Btn, Empty, ErrorBox, Field, IconBtn, Photo, SwitchRow, T, Tags, copyTags, tap } from '@/components/ui';
+import { Btn, Empty, ErrorBox, Field, IconBtn, Photo, SwitchRow, T, Tags, copyTags, tap, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
 
 export default function Publicar() {
   const { cid } = useLocalSearchParams<{ cid?: string }>();
@@ -23,9 +23,9 @@ export default function Publicar() {
   );
   if (!current) return <View style={{ flex: 1, backgroundColor: c.surface }}>{header}<View style={{ padding: 16 }}><Empty icon="collection" title="Primero registra un set o minifigura" /></View></View>;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: c.surface }}>
+    <SheetKeyboard style={{ backgroundColor: c.surface }}>
       {header}
-      <View style={{ flex: 1, overflow: 'hidden' }}><ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1, overflow: 'hidden' }}><FormScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}>
         <T v="label" style={{ marginTop: 14, marginBottom: 8 }}>Ejemplar</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {pool.map((p) => (
@@ -42,10 +42,10 @@ export default function Publicar() {
         </View>
         <T v="caption" style={{ marginTop: 10 }}>Tu publicación aparecerá con tu nombre. Notas privadas y faltantes nunca se publican.</T>
         {pub.error ? <ErrorBox message={(pub.error as Error).message} /> : null}
-      </ScrollView></View>
-      <View style={{ padding: 16, paddingBottom: Math.max(ins.bottom, 16), borderTopWidth: 1, borderTopColor: c.border }}>
+      </FormScrollView></View>
+      <SheetFooter>
         <Btn label="Publicar" icon="share" loading={pub.isPending} onPress={() => pub.mutate({ copyId: current.cid, note, showState, showValue }, { onSuccess: () => { router.dismissAll?.(); router.navigate({ pathname: '/comunidad', params: { tab: 'feed' } }); } })} />
-      </View>
-    </KeyboardAvoidingView>
+      </SheetFooter>
+    </SheetKeyboard>
   );
 }
