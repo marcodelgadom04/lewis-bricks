@@ -1,4 +1,5 @@
-import React, { useMemo, useState, useDeferredValue } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useDebounced } from '@/lib/useDebounced';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCollection, useFeatured, useSearch } from '@/api/hooks';
@@ -9,7 +10,7 @@ const TYPES: [string, string, any][] = [['all', 'Todo', undefined], ['set', 'Set
 export default function Explorar() {
   const router = useRouter();
   const [q, setQ] = useState(''); const [type, setType] = useState('all');
-  const dq = useDeferredValue(q);
+  const dq = useDebounced(q, 250);
   const search = useSearch(dq, type);
   const featured = useFeatured(type);
   const col = useCollection();

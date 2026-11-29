@@ -38,7 +38,7 @@ function GlassTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 export default function TabsLayout() {
   const { c } = useTheme();
   return (
-    <Tabs tabBar={(p) => <GlassTabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg } }}>
+    <Tabs tabBar={(p) => <GlassTabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade' }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="coleccion" />
       <Tabs.Screen name="comunidad" />

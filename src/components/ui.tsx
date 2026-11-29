@@ -73,14 +73,27 @@ export function IconBtn({ name, onPress, label, active, style, size = 24 }: { na
 }
 
 // ---------- Foto con retícula y código ----------
-export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card, showReticle = true }: { item?: Item; uri?: string | null; size?: number; ratio?: number; code?: string | null; rounded?: number; showReticle?: boolean }) {
+/**
+ * Miniatura del CDN de Rebrickable (400 px). Las fotos originales de sets y minifiguras pesan de 300 KB a 2 MB;
+ * la miniatura ~30–110 KB. Las piezas ya son ligeras y se dejan tal cual.
+ */
+export function thumbUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (!url.includes('cdn.rebrickable.com/media/sets/')) return url;
+  return url.replace('cdn.rebrickable.com/media/', 'cdn.rebrickable.com/media/thumbs/') + '/400x400p.jpg';
+}
+
+export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card, showReticle = true, full }: { item?: Item; uri?: string | null; size?: number; ratio?: number; code?: string | null; rounded?: number; showReticle?: boolean; full?: boolean }) {
   const { c } = useTheme();
-  const [broken, setBroken] = useState(false);
-  const src = broken ? null : uri ?? item?.imgUrl;
+  const original = uri ?? item?.imgUrl ?? null;
+  // Cadena de respaldo: miniatura → original → ícono.
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const src = step === 2 ? null : step === 0 && !full ? thumbUrl(original) : original;
+  const onError = () => setStep((s) => (s === 0 && !full && thumbUrl(original) !== original ? 1 : 2));
   const corner = (pos: ViewStyle) => <View pointerEvents="none" style={[{ position: 'absolute', width: 14, height: 14, borderColor: 'rgba(255,255,255,0.95)' }, pos]} />;
   return (
     <View style={[{ backgroundColor: c.photoBg, borderRadius: rounded, overflow: 'hidden' }, size ? { width: size, height: size } : { width: '100%', aspectRatio: ratio }]}>
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} onError={() => setBroken(true)} accessibilityIgnoresInvertColors />
+      {src ? <Image source={{ uri: src }} placeholder={full ? { uri: thumbUrl(original) ?? undefined } : undefined} placeholderContentFit="contain" recyclingKey={src} cachePolicy="memory-disk" priority={full ? 'high' : 'normal'} style={StyleSheet.absoluteFill} contentFit="contain" transition={180} onError={onError} accessibilityIgnoresInvertColors />
         : <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Icon name={item?.type === 'fig' ? 'fig' : item?.type === 'part' ? 'part' : 'set'} size={28} color={c.text2} /></View>}
       {showReticle && !size && <>{code ? null : corner({ top: 10, left: 10, borderTopWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ top: 10, right: 10, borderTopWidth: 1.5, borderRightWidth: 1.5 })}{corner({ bottom: 10, left: 10, borderBottomWidth: 1.5, borderLeftWidth: 1.5 })}{corner({ bottom: 10, right: 10, borderBottomWidth: 1.5, borderRightWidth: 1.5 })}</>}
       {code ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: c.codeBg, borderRadius: radius.code, paddingHorizontal: 8, paddingVertical: 3 }}><T v="code" color={c.codeFg} style={{ fontSize: 13 }}>{code}</T></View> : null}

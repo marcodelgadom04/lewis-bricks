@@ -28,7 +28,7 @@ export default function CopyScreen() {
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
-      <View style={{ marginHorizontal: -16, marginTop: 4 }}><Photo item={it} rounded={0} code={it.code} /></View>
+      <View style={{ marginHorizontal: -16, marginTop: 4 }}><Photo item={it} rounded={0} code={it.code} full /></View>
       <View style={{ marginTop: 16, gap: 4 }}>
         <T v="label">{TYPE_L[cp.type]} · {it.theme}{siblings.length > 1 ? ` · Ejemplar ${siblings.indexOf(cp) + 1}/${siblings.length}` : ''}</T>
         <T v="title" accessibilityRole="header">{displayName(it)}</T>

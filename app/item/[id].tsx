@@ -18,7 +18,7 @@ export default function ItemScreen() {
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
-      <View style={{ marginHorizontal: -16, marginTop: 4 }}><Photo item={it} rounded={0} code={it.code} /></View>
+      <View style={{ marginHorizontal: -16, marginTop: 4 }}><Photo item={it} rounded={0} code={it.code} full /></View>
       <View style={{ marginTop: 16, gap: 4 }}>
         <T v="label">{TYPE_L[it.type]} · {it.theme || 'Sin tema'}{it.year ? ` · ${it.year}` : ''}</T>
         <T v="title" accessibilityRole="header">{displayName(it)}</T>
