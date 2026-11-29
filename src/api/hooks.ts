@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { setCurrency } from '@/lib/currency';
 import { api } from './client';
 import type { AdminUser, CollectionResponse, Collector, Copy, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
 import { useAuth } from '@/store/auth';
@@ -9,7 +10,11 @@ export const useSearch = (q: string, type: string) => useQuery({
   queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
 });
 export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
-export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`) });
+export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`),
+  // Mientras el servidor calcula la estimación de mercado (10–30 s), vuelve a consultar cada 10 s (máx. ~2 min).
+  refetchInterval: (q) => (q.state.data?.market?.stale && q.state.dataUpdateCount < 12 ? 10_000 : false) });
+/** Pide al servidor que actualice la estimación de mercado de un artículo (en segundo plano). */
+export const requestEstimate = (id: string) => api<{ status: string }>(`/catalog/${encodeURIComponent(id)}/estimate`, { method: 'POST' }).catch(() => null);
 export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection'),
   // Mientras haya precios actualizándose en el servidor, vuelve a pedir la colección cada minuto (no gasta llamadas a BrickLink).
   refetchInterval: (q) => (q.state.data?.summary.pending ? 60_000 : false) }); };
@@ -40,7 +45,11 @@ export function useUpdateSettings() {
       return { prev };
     },
     onError: (_e, _b, ctx) => ctx?.prev && qc.setQueryData(['me'], ctx.prev),
-    onSettled: () => { qc.invalidateQueries({ queryKey: ['me'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); qc.invalidateQueries({ queryKey: ['posts'] }); },
+    onSettled: (_d, _e, b) => {
+      // Cambiar de moneda: todos los importes vienen convertidos del servidor, así que se vuelve a pedir todo.
+      if (b.currency) { setCurrency(b.currency); qc.invalidateQueries(); return; }
+      qc.invalidateQueries({ queryKey: ['me'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); qc.invalidateQueries({ queryKey: ['posts'] });
+    },
   });
 }
 export function useUpdateProfile() {

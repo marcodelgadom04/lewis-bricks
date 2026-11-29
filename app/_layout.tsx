@@ -9,6 +9,7 @@ import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold 
 import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient as qc } from '@/api/queryClient';
+import { setCurrency } from '@/lib/currency';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { useAuth } from '@/store/auth';
@@ -61,6 +62,7 @@ function Nav() {
 function Themed() {
   const me = useMe();
   const s = me.data?.settings;
+  setCurrency(s?.currency); // antes de pintar: formato y encabezado X-Currency
   return <ThemeProvider pref={s?.theme ?? 'system'} accent={s?.accent ?? 'ambar'}><Nav /></ThemeProvider>;
 }
 

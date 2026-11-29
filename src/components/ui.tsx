@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Keyboard, Linking, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/theme';
 import { type as typeScale, radius, touch } from '@/theme/tokens';
 import { Icons, type IconName } from './icons';
-import type { Copy, Item, Collector, Post, PublicCopy } from '@/api/types';
+import type { Copy, Item, Collector, Post, PublicCopy, ItemDetail, MarketEstimate } from '@/api/types';
+import { getCurrency } from '@/lib/currency';
 
 export const MIN_TOUCH = Platform.OS === 'android' ? touch.android : touch.ios;
-export const mxn = (v: number | null | undefined) => (v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Math.round(v)));
+/** Importe en la moneda elegida por el usuario (ya convertido por el servidor). Formato fijo: Hermes no respeta currencyDisplay. */
+export const mxn = (v: number | null | undefined) => (v == null ? '—' : `${getCurrency() === 'USD' ? 'US$' : '$'}${Math.round(v).toLocaleString('es-MX')}`);
 /** Precio de lanzamiento en su moneda original, p. ej. "US$799.99 · 2017". No se convierte a pesos: no inventamos tipo de cambio. */
 // Símbolos fijos: Hermes ignora `currencyDisplay` en es-MX y mostraría "USD 799.99".
 const CUR_SYMBOL: Record<string, string> = { USD: 'US$', GBP: '£', CAD: 'CA$', EUR: '€' };
@@ -107,7 +109,7 @@ export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card,
 }
 
 export function Price({ value, lg, label }: { value: number | null | undefined; lg?: boolean; label?: string }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}><T v={lg ? 'priceLg' : 'price'}>{mxn(value)}</T>{value != null && <T v="currency">MXN</T>}{label ? <T v="caption">{label}</T> : null}</View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}><T v={lg ? 'priceLg' : 'price'}>{mxn(value)}</T>{value != null && <T v="currency">{getCurrency()}</T>}{label ? <T v="caption">{label}</T> : null}</View>;
 }
 export function Tag({ text, tone }: { text: string; tone?: 'ok' | 'warn' }) {
   const { c } = useTheme();
@@ -418,7 +420,7 @@ export function ThemeFolder({ theme, items, total, onPress }: { theme: string; i
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><T v="callout" style={{ fontWeight: '600', flex: 1 }} lines={1}>{theme}</T><View style={{ backgroundColor: c.selBg, borderRadius: 6, paddingHorizontal: 7 }}><T v="code" color={c.selFg} style={{ fontSize: 12 }}>{items.length}</T></View></View>
       <T v="caption" lines={1}>{meta}</T>
-      <T v="caption">{mxn(total)} MXN</T>
+      <T v="caption">{mxn(total)} {getCurrency()}</T>
     </Pressable>
   );
 }
@@ -504,6 +506,57 @@ export function SplitLabel({ icon, label }: { icon?: IconName; label: string }) 
   const { c } = useTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 8 }}>{icon ? <Icon name={icon} size={20} color={c.text2} /> : null}<T v="label">{label}</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>;
 }
+/** Aviso obligatorio junto a cualquier valor estimado: no son precios oficiales. */
+export const ESTIMATE_NOTICE = 'Valor estimado, no oficial. Lo calcula Lewis Bricks con IA a partir de ventas y anuncios públicos en internet (eBay, Mercado Libre y tiendas). Los precios pueden variar.';
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * Valor de referencia de un artículo: BrickLink (si hay llaves) y la estimación de nuestro catálogo de precios
+ * (nuevo y usado, con rango), precio de lanzamiento convertido, fecha, fuentes y el aviso de que no es oficial.
+ */
+export function PriceReference({ it, calculating }: { it: ItemDetail; calculating?: boolean }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
+  const m = it.market;
+  const est = [m?.nuevo, m?.usado].filter(Boolean) as MarketEstimate[];
+  const latest = est.map((e) => e.fetchedAt).sort().at(-1);
+  const sources = [...new Map(est.flatMap((e) => e.sources).map((x) => [x.url, x])).values()];
+  const row = (label: string, e: MarketEstimate | null | undefined): [string, React.ReactNode] => [label, e?.avg != null
+    ? <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e.avg)}</T>{e.low != null && e.high != null ? <T v="caption">{`${mxn(e.low)} – ${mxn(e.high)}`}</T> : null}</View>
+    : <T v="caption">{calculating || m?.stale ? 'Calculando…' : 'Sin referencia'}</T>];
+  const rows: [string, React.ReactNode][] = [];
+  if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push(['BrickLink nuevo', <Price value={it.prices.nuevo?.avg} />], ['BrickLink usado', <Price value={it.prices.usado?.avg} />]);
+  if (m) rows.push(row('Nuevo (estimado)', m.nuevo), row('Usado (estimado)', m.usado));
+  if (it.retail) rows.push(['Lanzamiento', <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
+  if (!rows.length) return <T v="caption">Sin valor de referencia para este artículo.</T>;
+  return (
+    <View>
+      <KV rows={rows} />
+      {m ? (
+        <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            <Icon name="alert" size={20} color={c.text2} />
+            <T v="caption" style={{ flex: 1 }}>{ESTIMATE_NOTICE}</T>
+          </View>
+          {latest ? <T v="caption">{`Actualizado ${shortDate(latest)} · ${sources.length} ${sources.length === 1 ? 'fuente' : 'fuentes'}${it.currency === 'MXN' ? ' · convertido de USD al tipo de cambio del día' : ''}`}</T> : null}
+          {sources.length ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Ocultar fuentes' : 'Ver fuentes'} onPress={() => { tap(); animateLayout(); setOpen(!open); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+              <T v="caption" color={c.text} style={{ fontWeight: '600', textDecorationLine: 'underline' }}>{open ? 'Ocultar fuentes' : `Ver fuentes (${sources.length})`}</T>
+            </Pressable>
+          ) : null}
+          {open ? sources.map((x) => (
+            <Pressable key={x.url} accessibilityRole="link" accessibilityLabel={`Abrir fuente: ${x.title}`} onPress={() => { if (/^https:\/\//.test(x.url)) Linking.openURL(x.url); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+              <T v="caption" lines={2} color={c.text}>{x.title}</T>
+              <T v="caption" lines={1}>{x.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</T>
+            </Pressable>
+          )) : null}
+        </View>
+      ) : null}
+      <T v="caption" style={{ marginTop: 8 }}>{`Catálogo: Rebrickable.${it.prices.nuevo || it.prices.usado ? ' BrickLink: promedio de ventas de 6 meses.' : ''}${it.retail ? ' Precio de lanzamiento: Brickset.' : ''}`}</T>
+    </View>
+  );
+}
+
 export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   const { c } = useTheme();
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;

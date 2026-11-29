@@ -58,6 +58,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 | `Row` / `Group` / `SwitchRow` | Filas de ajustes | El valor de la derecha se ajusta (máx. 42 %) y nunca pisa la etiqueta |
 | `Glass` | Superficie de vidrio | Solo navegación y elementos flotantes |
 | `Empty` / `ErrorBox` / `Loading` | Estados vacío / error / carga | Toda pantalla con datos remotos debe cubrir los tres |
+| `PriceReference` | Valor de referencia del detalle | BrickLink, estimación nuevo/usado con rango, lanzamiento convertido, aviso, fecha y fuentes |
 | `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
 | `animateLayout()` | Anima el reacomodo de tarjetas | Llamarlo justo antes de cambiar un filtro (el store `useCol` ya lo hace) |
 
@@ -93,7 +94,9 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 ## 9. Datos y API
 
 - Todo pasa por `src/api/client.ts` + hooks de TanStack Query en `src/api/hooks.ts`.
-- Precios: solo BrickLink (backend, caché máx. 6 h). Si no hay precio se muestra "Sin precio de BrickLink por ahora".
+- Precios: los da el backend ya convertidos a la moneda del usuario (MXN o USD, ajuste en Perfil; `client.ts` manda `X-Currency`). Fuente: BrickLink si hay llaves; si no, el catálogo propio de estimaciones con IA.
+- **Toda estimación lleva el aviso de que no es oficial** (`ESTIMATE_NOTICE`, "Valuación estimada", "Estimado, no oficial"). En el detalle se usa `PriceReference` (rango, fecha y fuentes). Nunca muestres una estimación sin su aviso.
+- Formato de dinero: `mxn()` (usa la moneda elegida). No uses `Intl` con `currencyDisplay`: Hermes lo ignora.
 - Aviso legal obligatorio de BrickLink en Perfil (no quitarlo).
 - `EXPO_PUBLIC_*` es público: nunca pongas llaves secretas en el frontend.
 

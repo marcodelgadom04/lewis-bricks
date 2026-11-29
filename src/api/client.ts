@@ -1,4 +1,5 @@
 import { useAuth } from '@/store/auth';
+import { getCurrency } from '@/lib/currency';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3333/api/v1').replace(/\/$/, '');
 
@@ -9,6 +10,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const headers: Record<string, string> = { Accept: 'application/json', ...(init.headers as Record<string, string>) };
   if (init.json !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  headers['X-Currency'] = getCurrency(); // el servidor devuelve los importes ya convertidos
   let res: Response;
   try {
     res = await fetch(API_URL + path, { ...init, headers, body: init.json !== undefined ? JSON.stringify(init.json) : init.body });

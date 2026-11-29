@@ -1,20 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCollection, useCollector, useItem } from '@/api/hooks';
+import { useCollection, useCollector, useItem, requestEstimate } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, Price, Screen, SplitLabel, T, Tags, copyTags, displayName, retailText, TYPE_L } from '@/components/ui';
+import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, TYPE_L } from '@/components/ui';
 
 export default function ItemScreen() {
   const { id, u } = useLocalSearchParams<{ id: string; u?: string }>();
   const router = useRouter(); const { c } = useTheme();
   const q = useItem(id); const col = useCollection(); const owner = useCollector(u);
+  // Si la estimación de mercado falta o venció, se pide una vez al abrir; useItem vuelve a consultar mientras se calcula.
+  const asked = useRef<string | null>(null);
+  useEffect(() => { if (id && q.data?.market?.stale && asked.current !== id) { asked.current = id; requestEstimate(id); } }, [id, q.data?.market?.stale]);
   if (q.isLoading) return <Screen tabs={false}><Loading /></Screen>;
   if (q.error || !q.data) return <Screen tabs={false}><IconBtn name="back" label="Volver" onPress={() => router.back()} /><ErrorBox message={(q.error as Error)?.message ?? 'No encontrado'} onRetry={() => q.refetch()} /></Screen>;
   const it = q.data;
   const mine = col.data?.items.filter((x) => x.catalogId === it.id) ?? [];
   const theirs = owner.data?.items.find((x) => x.item.id === it.id);
-  const ref = it.prices.usado ?? it.prices.nuevo;
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -51,10 +53,9 @@ export default function ItemScreen() {
         ['Código', <T v="code">{it.code}</T>], ['Tema', it.theme || '—'], ['Año', it.year ? String(it.year) : '—'],
         ...(it.type !== 'part' ? [['Piezas', (it.pieces ?? 0).toLocaleString('es-MX')] as [string, string]] : [['Color', it.color ?? '—'] as [string, string]]),
         ...(it.type === 'set' ? [['Minifiguras', String(it.minifigCount)] as [string, string]] : []),
-        ['Ref. nuevo', <Price value={it.prices.nuevo?.avg} />], ['Ref. usado', <Price value={it.prices.usado?.avg} />],
-        ...(it.retail ? [['Lanzamiento', <T v="price">{retailText(it.retail)}</T>] as [string, React.ReactNode]] : []),
       ]} />
-      <T v="caption" style={{ marginTop: 8 }}>{ref ? 'Precio promedio de ventas en BrickLink (últimos 6 meses).' : 'Sin precio de BrickLink por ahora.'} Catálogo: Rebrickable.{it.retail ? ' Precio de lanzamiento: Brickset.' : ''}</T>
+      <SplitLabel icon="tag" label="Valor de referencia" />
+      <PriceReference it={it} />
     </Screen>
   );
 }

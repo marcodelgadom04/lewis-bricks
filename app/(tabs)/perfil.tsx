@@ -80,8 +80,10 @@ export default function Perfil() {
       </Group>
 
       <Group title="Colección">
-        <Row icon="globe" label="Moneda" value="MXN" />
-        <Row icon="collection" label="Fuente de precios" value="BrickLink" />
+        <View style={{ padding: 14, gap: 8 }}><View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="globe" size={20} /><T v="callout">Moneda</T></View>
+          <Segmented label="Moneda" value={s.currency ?? 'MXN'} onChange={(currency) => upd.mutate({ currency })} options={[['MXN', 'Pesos (MXN)'], ['USD', 'Dólares (USD)']]} />
+          <T v="caption">Toda tu colección y los precios se muestran en esta moneda, al tipo de cambio del día.</T></View>
+        <Row icon="collection" label="Fuente de precios" value="Estimación propia" />
         <Row icon="download" label="Exportar colección" value="CSV" onPress={async () => {
           const r = await fetch(`${API_URL}/me/export.csv`, { headers: { Authorization: `Bearer ${useAuth.getState().token}` } });
           if (Platform.OS === 'web') { const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'lewis-bricks.csv'; a.click(); }
@@ -102,6 +104,7 @@ export default function Perfil() {
         </View>
       ) : null}
       <T v="caption" center style={{ marginTop: 22 }}>Lewis Bricks {Constants.expoConfig?.version ?? ''} · LEGO® es una marca del Grupo LEGO, que no patrocina esta app.</T>
+      <T v="caption" center style={{ marginTop: 6 }}>Los valores de la app son estimaciones, no precios oficiales. Pueden variar y no son una oferta de compra o venta.</T>
       {/* Aviso obligatorio de los términos del API de BrickLink (texto literal). */}
       <T v="caption" center style={{ marginTop: 6 }}>The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</T>
     </Screen>

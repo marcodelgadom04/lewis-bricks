@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useDeleteCopy, useItem } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Btn, CheckRow, ErrorBox, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, TYPE_L, displayName, LBL } from '@/components/ui';
+import { Btn, CheckRow, ErrorBox, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, TYPE_L, displayName, LBL, ESTIMATE_NOTICE } from '@/components/ui';
 
 export default function CopyScreen() {
   const { cid } = useLocalSearchParams<{ cid: string }>();
@@ -24,7 +24,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push(['Integridad', cp.integrity === 'incompleto' ? red('Incompleta') : cp.integrity === 'completo' ? 'Completa' : 'Sin revisar'], ['Venía con', cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : 'Suelta']); if (cp.details) rows.push(['Detalles', cp.details]); }
   if (cp.type === 'part') rows.push(['Cantidad', <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push(['Nota', cp.note]);
-  rows.push(['Pagado', cp.paid ? <Price value={cp.paid} /> : '—'], ['Valuación', cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? 'Actualizando precio…' : <Price value={cp.valuation.amount} />], ['Registrado', <T v="code">{cp.addedAt.slice(0, 10)}</T>]);
+  rows.push(['Pagado', cp.paid ? <Price value={cp.paid} /> : '—'], [cp.valuation.estimated ? 'Valuación estimada' : 'Valuación', cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? 'Calculando…' : <Price value={cp.valuation.amount} />], ['Registrado', <T v="code">{cp.addedAt.slice(0, 10)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -35,7 +35,7 @@ export default function CopyScreen() {
       </View>
       <SplitLabel icon="privacy" label="Mi ejemplar · privado" />
       <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, paddingBottom: 12 }}>
-        <KV rows={rows} /><T v="caption" style={{ marginTop: 10 }}>Solo tú ves esta sección.</T>
+        <KV rows={rows} />{cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{ESTIMATE_NOTICE}</T> : null}<T v="caption" style={{ marginTop: 10 }}>Solo tú ves esta sección.</T>
       </View>
       {cp.type === 'set' && detail.data?.minifigs.length ? <>
         <SplitLabel icon="fig" label={`Minifiguras · ${cp.minifigsHave?.length ?? 0}/${it.minifigCount}`} />
