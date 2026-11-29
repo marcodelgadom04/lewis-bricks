@@ -105,7 +105,7 @@ const es = {
   'time.days': 'hace {n} días',
 
   // Precios
-  'price.estimateNotice': 'Valor estimado, no oficial. Lo calcula Lewis Bricks con IA a partir de ventas y anuncios públicos en internet (eBay, Mercado Libre y tiendas). Los precios pueden variar.',
+  'price.estimateNotice': 'Valor estimado, no oficial. Lo calcula Lewis Bricks con IA a partir de anuncios y ventas públicas en internet (Mercado Libre, Amazon y tiendas). No es una oferta ni un avalúo; los precios pueden variar.',
   'price.noReference': 'Sin referencia',
   'price.blNew': 'BrickLink nuevo',
   'price.blUsed': 'BrickLink usado',
@@ -533,7 +533,7 @@ const en: Record<TKey, string> = {
   'time.yesterday': 'yesterday',
   'time.days': '{n} days ago',
 
-  'price.estimateNotice': 'Estimated value, not official. Lewis Bricks calculates it with AI from public sales and listings online (eBay, Mercado Libre and stores). Prices may vary.',
+  'price.estimateNotice': 'Estimated value, not official. Lewis Bricks calculates it with AI from public listings and sales online (Mercado Libre, Amazon and stores). It is not an offer or an appraisal; prices may vary.',
   'price.noReference': 'No reference',
   'price.blNew': 'BrickLink new',
   'price.blUsed': 'BrickLink used',
