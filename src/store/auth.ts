@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { queryClient } from '@/api/queryClient';
+import { useCol, useScan } from '@/store/ui';
 
 const KEY = 'lb.token';
 // El token vive en el llavero (iOS) / Keystore (Android). En web solo para desarrollo.
@@ -15,5 +17,8 @@ export const useAuth = create<AuthState>((set) => ({
   token: null, ready: false,
   load: async () => { try { set({ token: await storage.get(), ready: true }); } catch { set({ ready: true }); } },
   setToken: async (t) => { await storage.set(t); set({ token: t }); },
-  logout: async () => { await storage.del(); set({ token: null }); },
+  // Cerrar sesión (botón, sesión vencida o cuenta borrada) siempre vacía la caché: la colección es privada.
+  logout: async () => { await storage.del(); queryClient.cancelQueries(); queryClient.clear();
+    useCol.getState().reset({ mode: 'all', theme: null, type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all', sort: 'recent' }); useScan.getState().set([]);
+    set({ token: null }); },
 }));

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Alert, Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
 import { API_URL, api } from '@/api/client';
 import { useAuth } from '@/store/auth';
@@ -11,7 +10,7 @@ import { accents, type Accent } from '@/theme/tokens';
 import { Avatar, Btn, Group, Icon, Loading, Row, Screen, Segmented, SwitchRow, T, tap } from '@/components/ui';
 
 export default function Perfil() {
-  const { c, mode } = useTheme(); const router = useRouter(); const qc = useQueryClient();
+  const { c, mode } = useTheme(); const router = useRouter();
   const me = useMe(); const col = useCollection(); const upd = useUpdateSettings(); const logout = useAuth((s) => s.logout);
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!me.data) return <Screen><Loading /></Screen>;
@@ -25,7 +24,7 @@ export default function Perfil() {
     [{ text: 'Cancelar', style: 'cancel' }, { text: 'Eliminar cuenta', style: 'destructive', onPress: removeAccount }],
   );
   const u = me.data; const s = u.settings; const n = s.notifications; const p = s.privacy; const sum = col.data?.summary;
-  const out = async () => { await logout(); qc.clear(); };
+  const out = () => logout();
   return (
     <Screen>
       <View style={{ alignItems: 'flex-start', gap: 8, marginTop: 12 }}>

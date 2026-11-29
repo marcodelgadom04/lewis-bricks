@@ -7,7 +7,8 @@ import * as SystemUI from 'expo-system-ui';
 import { useFonts, Sora_500Medium, Sora_600SemiBold } from '@expo-google-fonts/sora';
 import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
 import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient as qc } from '@/api/queryClient';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { useAuth } from '@/store/auth';
@@ -15,7 +16,6 @@ import { useMe } from '@/api/hooks';
 import { SHEET_DETENT } from '@/components/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
 function Gate() {
   const { token, ready } = useAuth();
