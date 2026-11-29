@@ -9,7 +9,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 2. **Solo componentes del sistema.** Las pantallas se arman con `src/components/ui.tsx` e íconos de `src/components/icons.tsx`. Si falta algo, se agrega ahí como componente reutilizable, documentado en la tabla de la sección 4.
 3. **Solo tokens.** Colores: `useTheme().c` (nunca hex en pantallas, salvo las pantallas siempre oscuras de la sección 6). Tipografía: `<T v="…">`. Medidas: `space`, `radius`, `touch`, `layout` de `src/theme/tokens.ts`.
 4. **Nada se encima.** Ningún texto se sobrepone a botones, a la barra de estado, al encabezado de una hoja ni a la barra de pestañas. Las reglas de la sección 5 son obligatorias.
-5. **Todo en español (México)**, incluidos errores de terceros (Apple, Google, red). Tono directo, sin tecnicismos.
+5. **Bilingüe: español (México) por defecto e inglés.** Ningún texto visible (ni `accessibilityLabel`, `placeholder`, `hint` o `Alert`) va escrito en la pantalla: todo sale de `src/lib/i18n.ts` (sección 11), incluidos errores de terceros (Apple, Google, red). Tono directo, sin tecnicismos, en ambos idiomas.
 6. **Accesibilidad mínima:** área táctil ≥ `MIN_TOUCH` (44 iOS / 48 Android), `accessibilityRole` y `accessibilityLabel` en todo lo pulsable, contraste ≥ 4.5:1, respetar Dynamic Type (los `maxScale` del token) y "Reducir movimiento".
 7. **Verificar en simulador iOS** (y Android cuando aplique) antes de dar algo por terminado: con teclado abierto, con textos largos, en claro y oscuro.
 
@@ -30,7 +30,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 - **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
 - **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.
-- **Bienvenida** (`app/bienvenida.tsx`, siempre oscura): la primera vez que alguien entra o se registra (`settings.onboarded = false`) elige idioma (es/en) y moneda (MXN/USD). `Gate` en `app/_layout.tsx` la muestra y no deja seguir hasta guardar. El idioma inglés aún no traduce la app (solo esta pantalla); el resto sigue en español hasta implementar i18n.
+- **Bienvenida** (`app/bienvenida.tsx`, siempre oscura): la primera vez que alguien entra o se registra (`settings.onboarded = false`) elige idioma (es/en) y moneda (MXN/USD). `Gate` en `app/_layout.tsx` la muestra y no deja seguir hasta guardar. Sus textos cambian al idioma que se va eligiendo (`tr(idioma, clave)`); al guardar, toda la app cambia de idioma.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
 - **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
 - **Cámara**: `fullScreenModal`, siempre oscura. Permite tomar foto o elegir de la galería (`expo-image-picker`). Toda foto se reduce a 1024 px JPG antes de enviarla y se identifica en el backend (`/recognize`). La app nunca llama a OpenAI ni guarda llaves.
@@ -96,7 +96,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 - Todo pasa por `src/api/client.ts` + hooks de TanStack Query en `src/api/hooks.ts`.
 - Precios: los da el backend ya convertidos a la moneda del usuario (MXN o USD, ajuste en Perfil; `client.ts` manda `X-Currency`). Fuente: BrickLink si hay llaves; si no, el catálogo propio de estimaciones con IA.
-- **Toda estimación lleva el aviso de que no es oficial** (`ESTIMATE_NOTICE`, "Valuación estimada", "Estimado, no oficial"). En el detalle se usa `PriceReference` (rango, fecha y fuentes). Nunca muestres una estimación sin su aviso.
+- **Toda estimación lleva el aviso de que no es oficial** (clave `price.estimateNotice` / `estimateNotice()`, "Valuación estimada", "Estimado, no oficial"). En el detalle se usa `PriceReference` (rango, fecha y fuentes). Nunca muestres una estimación sin su aviso.
 - Formato de dinero: `mxn()` (usa la moneda elegida). No uses `Intl` con `currencyDisplay`: Hermes lo ignora.
 - Aviso legal obligatorio de BrickLink en Perfil (no quitarlo).
 - `EXPO_PUBLIC_*` es público: nunca pongas llaves secretas en el frontend.
@@ -107,7 +107,19 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 - Regenerar: `cd design/brand && python3 brand.py svg && ./render.sh`, copiar `png/` a `assets/` y reconstruir la app nativa (el ícono de inicio solo cambia con un build).
 - Prohibido usar el nombre o logotipo de LEGO, el rojo de su marca, la silueta de minifigura o letras en los studs.
 
-## 11. Comandos
+## 11. Idiomas (`src/lib/i18n.ts`)
+
+- Idiomas: `es` (México, por defecto) y `en` (EE. UU.). El idioma es `settings.language`; `Themed` en `app/_layout.tsx` lo fija con `setLanguage()` y `LangContext` antes de pintar (igual que la moneda). Sin sesión se usa el último idioma (español al abrir la app).
+- **En componentes:** `const { t, lang, locale } = useT();` y `t('clave', { var })`. Así la pantalla se vuelve a pintar al cambiar de idioma en Perfil.
+- **Fuera de componentes** (formatos, errores de `client.ts`/`social.ts`): `t()` importada de `@/lib/i18n`.
+- **Agregar un texto:** crea la clave en `es` (con el texto exacto en español) y la misma en `en`. TypeScript marca error si falta en inglés. Claves con prefijo de pantalla (`col.`, `prof.`, `cam.`…) o `common.` si se repite. Variables con `{nombre}`; plurales con dos claves (`…1` / `…N`).
+- Estados del ejemplar: `lbl('nuevo' | 'armado' | 'sin revisar' | 'fig.completo'…)`; tipo: `typeLabel(type)`. Los valores guardados siguen en español (`'nuevo'`, `'sin revisar'`): son datos, no textos.
+- Nombres del catálogo: `displayName(item)` (español usa `nameEs` si existe; inglés, el nombre original). `isTranslatedName(item)` decide si se muestra el original debajo. Nunca traduzcas nombres de sets a mano (regla 1).
+- Fechas y números: `toLocaleDateString(locale())` / `toLocaleString(locale())` (`es-MX` o `en-US`). Dinero: siempre `mxn()`.
+- Textos legales literales (aviso de BrickLink) no se traducen.
+- **Pendiente:** los mensajes de error que manda el backend (`bricks-backend`, campo `error`, y el `message` de `/auth/password/forgot`) siguen en español.
+
+## 12. Comandos
 
 ```bash
 npm install

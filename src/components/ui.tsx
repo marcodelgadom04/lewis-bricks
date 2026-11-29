@@ -9,18 +9,25 @@ import { type as typeScale, radius, touch } from '@/theme/tokens';
 import { Icons, type IconName } from './icons';
 import type { Copy, Item, Collector, Post, PublicCopy, ItemDetail, MarketEstimate } from '@/api/types';
 import { getCurrency } from '@/lib/currency';
+import { getLanguage, locale, t, useT, type TKey } from '@/lib/i18n';
 
 export const MIN_TOUCH = Platform.OS === 'android' ? touch.android : touch.ios;
 /** Importe en la moneda elegida por el usuario (ya convertido por el servidor). Formato fijo: Hermes no respeta currencyDisplay. */
-export const mxn = (v: number | null | undefined) => (v == null ? '—' : `${getCurrency() === 'USD' ? 'US$' : '$'}${Math.round(v).toLocaleString('es-MX')}`);
+export const mxn = (v: number | null | undefined) => (v == null ? '—' : `${getCurrency() === 'USD' ? 'US$' : '$'}${Math.round(v).toLocaleString(locale())}`);
 /** Precio de lanzamiento en su moneda original, p. ej. "US$799.99 · 2017". No se convierte a pesos: no inventamos tipo de cambio. */
 // Símbolos fijos: Hermes ignora `currencyDisplay` en es-MX y mostraría "USD 799.99".
 const CUR_SYMBOL: Record<string, string> = { USD: 'US$', GBP: '£', CAD: 'CA$', EUR: '€' };
 export const retailText = (r: { amount: number; currency: string; firstAvailable: string | null }) =>
-  `${CUR_SYMBOL[r.currency] ?? r.currency + ' '}${r.amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${r.firstAvailable ? ' · ' + r.firstAvailable.slice(0, 4) : ''}`;
-export const LBL: Record<string, string> = { nuevo: 'Nuevo', usado: 'Usado', sellado: 'Sellado', armado: 'Armado', desarmado: 'Desarmado', completo: 'Completo', incompleto: 'Incompleto', 'sin revisar': 'Sin revisar' };
-export const TYPE_L = { set: 'Set', fig: 'Minifigura', part: 'Pieza' } as const;
-export const displayName = (i: Item) => i.nameEs ?? i.name;
+  `${CUR_SYMBOL[r.currency] ?? r.currency + ' '}${r.amount.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${r.firstAvailable ? ' · ' + r.firstAvailable.slice(0, 4) : ''}`;
+/** Etiqueta de condición, presentación o integridad ('nuevo', 'armado', 'sin revisar'…) en el idioma actual. */
+export const lbl = (k: string) => t(`lbl.${k}` as TKey);
+/** Tipo de artículo: Set, Minifigura, Pieza. */
+export const typeLabel = (k: Item['type']) => t(`type.${k}`);
+/** Nombre a mostrar: en español la traducción del catálogo si existe; en inglés el nombre original. */
+export const displayName = (i: Pick<Item, 'name' | 'nameEs'>) => (getLanguage() === 'es' && i.nameEs ? i.nameEs : i.name);
+/** true si el nombre mostrado no es el original (para enseñar el original debajo). */
+export const isTranslatedName = (i: Pick<Item, 'name' | 'nameEs'>) => displayName(i) !== i.name;
+const numFmt = (n: number) => n.toLocaleString(locale());
 export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 
 // ---------- Texto ----------
@@ -116,11 +123,11 @@ export function Tag({ text, tone }: { text: string; tone?: 'ok' | 'warn' }) {
   return <View style={{ backgroundColor: tone === 'ok' ? c.successBg : tone === 'warn' ? c.errorBg : c.surface2, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2 }}><T v="caption" color={tone === 'ok' ? c.success : tone === 'warn' ? c.error : c.text} style={{ fontSize: 11.5, fontWeight: '600' }}>{text}</T></View>;
 }
 export function copyTags(cp: Pick<Copy, 'type' | 'condition' | 'presentation' | 'integrity' | 'quantity'>) {
-  const t: { text: string; tone?: 'ok' | 'warn' }[] = [{ text: LBL[cp.condition] }];
-  if (cp.type === 'part') t.push({ text: `× ${cp.quantity}` });
-  if (cp.presentation) t.push({ text: LBL[cp.presentation] });
-  if (cp.integrity) t.push({ text: cp.type === 'fig' ? { completo: 'Completa', incompleto: 'Incompleta', 'sin revisar': 'Sin revisar' }[cp.integrity] : LBL[cp.integrity], tone: cp.integrity === 'incompleto' ? 'warn' : cp.integrity === 'completo' ? 'ok' : undefined });
-  return t;
+  const tags: { text: string; tone?: 'ok' | 'warn' }[] = [{ text: lbl(cp.condition) }];
+  if (cp.type === 'part') tags.push({ text: `× ${cp.quantity}` });
+  if (cp.presentation) tags.push({ text: lbl(cp.presentation) });
+  if (cp.integrity) tags.push({ text: cp.type === 'fig' && cp.integrity !== 'sin revisar' ? lbl(`fig.${cp.integrity}`) : lbl(cp.integrity), tone: cp.integrity === 'incompleto' ? 'warn' : cp.integrity === 'completo' ? 'ok' : undefined });
+  return tags;
 }
 export const Tags = ({ tags }: { tags: { text: string; tone?: 'ok' | 'warn' }[] }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>{tags.map((t, i) => <Tag key={i} {...t} />)}</View>;
 
@@ -128,7 +135,7 @@ export const Tags = ({ tags }: { tags: { text: string; tone?: 'ok' | 'warn' }[] 
 export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName }) {
   const { c } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} onPress={() => { tap(); onPress(); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!selected }} onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: Platform.OS === 'android' ? 8 : 10, borderWidth: 1, borderColor: selected ? c.selBg : c.border, backgroundColor: selected ? c.selBg : c.surface,
         flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {icon && <Icon name={icon} size={20} color={selected ? c.selFg : c.text} />}<T v="callout" color={selected ? c.selFg : c.text} style={{ flexShrink: 1 }}>{label}</T>
@@ -168,14 +175,14 @@ export function Segmented<V extends string>({ value, options, onChange, label }:
   );
 }
 export function ViewToggle({ value, onChange }: { value: 'grid' | 'list'; onChange: (v: 'grid' | 'list') => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const { seg, x, onLayout } = useSlider(value === 'grid' ? 0 : 1, 2);
   const r = Platform.OS === 'android' ? 21 : 9;
   return (
     <View onLayout={onLayout} style={{ flexDirection: 'row', backgroundColor: c.surface2, borderRadius: Platform.OS === 'android' ? 24 : 12, padding: 3, gap: 2 }}>
       {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: r, backgroundColor: c.surface, transform: [{ translateX: x }] }} /> : null}
       {(['grid', 'list'] as const).map((v) => (
-        <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === 'grid' ? 'Ver en cuadrícula' : 'Ver en lista'} accessibilityState={{ selected: value === v }} onPress={() => { if (v === value) return; tap(); onChange(v); }}
+        <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === 'grid' ? t('ui.gridView') : t('ui.listView')} accessibilityState={{ selected: value === v }} onPress={() => { if (v === value) return; tap(); onChange(v); }}
           style={{ width: 40, height: MIN_TOUCH - 6, borderRadius: r, alignItems: 'center', justifyContent: 'center', backgroundColor: !seg && value === v ? c.surface : 'transparent' }}>
           <Icon name={v} size={20} color={value === v ? c.text : c.text2} />
         </Pressable>
@@ -207,7 +214,7 @@ export function FadeSwap({ swapKey, children, style }: { swapKey: string; childr
   return <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }, style]}>{children}</Animated.View>;
 }
 export function ChoiceGroup<V extends string>({ label, value, options, onChange, error }: { label: string; value: V | null; options: [V, string, string?][]; onChange: (v: V) => void; error?: boolean }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   return (
     <View style={{ marginTop: 18 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <T v="label" style={{ marginBottom: 8 }}>{label}</T>
@@ -225,7 +232,7 @@ export function ChoiceGroup<V extends string>({ label, value, options, onChange,
           );
         })}
       </View>
-      {error && !value ? <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, alignItems: 'center' }} accessibilityRole="alert"><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error}>Elige una opción</T></View> : null}
+      {error && !value ? <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, alignItems: 'center' }} accessibilityRole="alert"><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error}>{t('ui.chooseOption')}</T></View> : null}
     </View>
   );
 }
@@ -239,12 +246,12 @@ export function CheckChip({ label, on, onPress, icon }: { label: string; on: boo
   );
 }
 export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const b = (d: number, name: IconName, l: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={l} disabled={d < 0 ? value <= min : value >= max} onPress={() => { tap(); onChange(Math.max(min, Math.min(max, value + d))); }}
       style={{ width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', opacity: (d < 0 ? value <= min : value >= max) ? 0.3 : 1 }}><Icon name={name} size={20} /></Pressable>
   );
-  return <View accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.border, borderRadius: 12, backgroundColor: c.bg }}>{b(-1, 'minus', 'Menos')}<T v="price" style={{ minWidth: 48, textAlign: 'center' }}>{value}</T>{b(1, 'plus', 'Más')}</View>;
+  return <View accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.border, borderRadius: 12, backgroundColor: c.bg }}>{b(-1, 'minus', t('ui.less'))}<T v="price" style={{ minWidth: 48, textAlign: 'center' }}>{value}</T>{b(1, 'plus', t('ui.more'))}</View>;
 }
 export function SwitchRow({ label, sub, value, onChange, disabled }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const { c } = useTheme();
@@ -265,7 +272,7 @@ export function Row({ icon, label, value, onPress, danger }: { icon: IconName; l
     {onPress && !danger ? <Icon name="chev" size={20} color={c.text2} /> : null}
   </>;
   const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 10 };
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [st, pressed && { backgroundColor: c.selSoft }]}>{body}</Pressable> : <View style={st}>{body}</View>;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={({ pressed }) => [st, pressed && { backgroundColor: c.selSoft }]}>{body}</Pressable> : <View style={st}>{body}</View>;
 }
 export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   const { c } = useTheme();
@@ -284,7 +291,7 @@ export function Avatar({ name, color, size = 40 }: { name: string; color: string
   return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontFamily: 'Sora_600SemiBold', fontSize: size * 0.36 }}>{ini}</Text></View>;
 }
 export function SearchField({ value, onChange, placeholder, onCamera, autoFocus, compact }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; autoFocus?: boolean; compact?: boolean }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const [focus, setFocus] = React.useState(false);
   const h = compact ? MIN_TOUCH : 52;
   return (
@@ -294,10 +301,10 @@ export function SearchField({ value, onChange, placeholder, onCamera, autoFocus,
         <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} accessibilityLabel={placeholder}
           style={{ flex: 1, minHeight: h - 4, color: c.text, fontFamily: 'IBMPlexSans_500Medium', fontSize: compact ? 15 : 17, outlineStyle: 'none' } as any} />
-        {value ? <IconBtn name="close" size={20} label="Borrar búsqueda" onPress={() => onChange('')} /> : null}
+        {value ? <IconBtn name="close" size={20} label={t('ui.clearSearch')} onPress={() => onChange('')} /> : null}
       </View>
       {onCamera ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Escanear con la cámara" onPress={() => { tap(); onCamera(); }}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.scan')} onPress={() => { tap(); onCamera(); }}
           style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 14, backgroundColor: c.selBg, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
           <Icon name="camera" color={c.selFg} />
         </Pressable>
@@ -308,37 +315,37 @@ export function SearchField({ value, onChange, placeholder, onCamera, autoFocus,
 
 // ---------- Tarjetas y filas ----------
 export function CatalogCard({ item, owned, onOpen, onAdd }: { item: Item; owned: number; onOpen: () => void; onAdd: () => void }) {
-  const { c } = useTheme();
-  const meta = item.type === 'set' ? `${item.theme} · ${item.year ?? '—'} · ${(item.pieces ?? 0).toLocaleString('es-MX')} piezas · ${item.minifigCount} minifiguras` : item.type === 'fig' ? `Minifigura · ${item.theme || 'Sin tema'} · ${item.year ?? '—'}` : `Pieza${item.color ? ' · ' + item.color : ''}`;
+  const { c } = useTheme(); const { t } = useT();
+  const meta = item.type === 'set' ? t('ui.cardMetaSet', { theme: item.theme, year: item.year ?? '—', pieces: numFmt(item.pieces ?? 0), figs: item.minifigCount }) : item.type === 'fig' ? `${t('type.fig')} · ${item.theme || t('common.noTheme')} · ${item.year ?? '—'}` : `${t('type.part')}${item.color ? ' · ' + item.color : ''}`;
   return (
     <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.card, overflow: 'hidden', marginBottom: 14 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${displayName(item)}, código ${item.code}. Ver ficha`} onPress={onOpen}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('ui.openItem', { name: displayName(item), code: item.code })} onPress={onOpen}>
         <Photo item={item} ratio={4 / 3} rounded={0} code={item.code} />
         <View style={{ padding: 14, paddingBottom: 4, gap: 4 }}>
           <T v="headline">{displayName(item)}</T>
-          {item.nameEs ? <T v="caption">{item.name}</T> : null}
+          {isTranslatedName(item) ? <T v="caption">{item.name}</T> : null}
           <T v="caption">{meta}</T>
-          {owned ? <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: c.successBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}><Icon name="check" size={20} color={c.success} /><T v="caption" color={c.success} style={{ fontWeight: '600' }}>Tienes {owned}</T></View> : null}
+          {owned ? <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: c.successBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}><Icon name="check" size={20} color={c.success} /><T v="caption" color={c.success} style={{ fontWeight: '600' }}>{t('ui.youHave', { n: owned })}</T></View> : null}
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Añadir ${displayName(item)} a mi colección`} onPress={() => { tap(); onAdd(); }}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('ui.addNamed', { name: displayName(item) })} onPress={() => { tap(); onAdd(); }}
         style={({ pressed }) => ({ margin: 10, minHeight: 48, borderRadius: 12, backgroundColor: c.selBg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-        <Icon name="plus" color={c.selFg} /><T v="callout" color={c.selFg} style={{ fontWeight: '600' }}>{owned ? 'Añadir otro ejemplar' : 'Añadir a mi colección'}</T>
+        <Icon name="plus" color={c.selFg} /><T v="callout" color={c.selFg} style={{ fontWeight: '600' }}>{owned ? t('common.addAnother') : t('common.addToCollection')}</T>
       </Pressable>
     </View>
   );
 }
 /** Tarjeta compacta de catálogo para cuadrícula de 2 columnas, con botón de añadir sobre la foto. */
 export function CatalogTile({ item, owned, onOpen, onAdd }: { item: Item; owned: number; onOpen: () => void; onAdd: () => void }) {
-  const { c } = useTheme();
-  const meta = item.type === 'set' ? `${item.year ?? '—'} · ${(item.pieces ?? 0).toLocaleString('es-MX')} pzs` : item.type === 'fig' ? `Minifigura${item.year ? ' · ' + item.year : ''}` : `Pieza${item.color ? ' · ' + item.color : ''}`;
+  const { c } = useTheme(); const { t } = useT();
+  const meta = item.type === 'set' ? t('ui.tileMetaSet', { year: item.year ?? '—', pieces: numFmt(item.pieces ?? 0) }) : item.type === 'fig' ? `${t('type.fig')}${item.year ? ' · ' + item.year : ''}` : `${t('type.part')}${item.color ? ' · ' + item.color : ''}`;
   return (
     <View style={{ flex: 1, gap: 6 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${displayName(item)}, código ${item.code}. Ver ficha`} onPress={onOpen} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('ui.openItem', { name: displayName(item), code: item.code })} onPress={onOpen} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
         <Photo item={item} code={item.code} showReticle={false} />
         {owned ? <View style={{ position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: c.success, borderRadius: 12, paddingHorizontal: 7, height: 24 }}><Icon name="check" size={20} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontFamily: 'IBMPlexMono_600SemiBold', fontSize: 12 }}>{owned}</Text></View> : null}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Añadir ${displayName(item)} a mi colección`} onPress={() => { tap(); onAdd(); }} hitSlop={6}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('ui.addNamed', { name: displayName(item) })} onPress={() => { tap(); onAdd(); }} hitSlop={6}
         style={({ pressed }) => ({ position: 'absolute', right: 8, top: 8, width: 44, height: 44, borderRadius: 22, backgroundColor: c.selBg, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }], marginTop: 0, display: owned ? 'none' : 'flex' })}>
         <Icon name="plus" color={c.selFg} />
       </Pressable>
@@ -347,8 +354,8 @@ export function CatalogTile({ item, owned, onOpen, onAdd }: { item: Item; owned:
         <T v="caption" lines={1}>{meta}</T>
       </Pressable>
       {owned ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Añadir otro ${displayName(item)}`} onPress={() => { tap(); onAdd(); }} style={{ minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
-          <Icon name="plus" size={20} /><T v="caption" color={c.text} style={{ fontWeight: '600' }}>Otro ejemplar</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.addAnotherNamed', { name: displayName(item) })} onPress={() => { tap(); onAdd(); }} style={{ minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
+          <Icon name="plus" size={20} /><T v="caption" color={c.text} style={{ fontWeight: '600' }}>{t('ui.anotherCopy')}</T>
         </Pressable>
       ) : null}
     </View>
@@ -356,9 +363,9 @@ export function CatalogTile({ item, owned, onOpen, onAdd }: { item: Item; owned:
 }
 
 export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y, hideCode }: { item: Item; hideCode?: boolean; title: string; sub?: string; warn?: boolean; badge?: string; owned?: boolean; onPress: () => void; a11y?: string }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? `${title}, código ${item.code}`} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? t('ui.codeA11y', { title, code: item.code })} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View>
         <Photo item={item} code={hideCode ? null : item.code} />
         {warn ? <View style={{ position: 'absolute', top: 10, right: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="alert" size={20} color={c.error} /></View> : null}
@@ -371,36 +378,36 @@ export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y, 
   );
 }
 export function copySub(cp: Copy) {
-  if (cp.type === 'part') return `${LBL[cp.condition]} · × ${cp.quantity}`;
-  if (cp.type === 'fig') return `${LBL[cp.condition]} · acc. ${cp.accessoriesHave?.length ?? 0}`;
-  return `${LBL[cp.condition]}${cp.presentation ? ' · ' + LBL[cp.presentation] : ''}`;
+  if (cp.type === 'part') return `${lbl(cp.condition)} · × ${cp.quantity}`;
+  if (cp.type === 'fig') return `${lbl(cp.condition)} · ${t('ui.accShort', { n: cp.accessoriesHave?.length ?? 0 })}`;
+  return `${lbl(cp.condition)}${cp.presentation ? ' · ' + lbl(cp.presentation) : ''}`;
 }
 /** Valuación de un ejemplar: precio vigente, "Actualizando" mientras el servidor trae el de BrickLink, o "—". */
-export const valuationText = (v: Copy['valuation']) => (v.amount != null ? mxn(v.amount) : v.status === 'actualizando' ? 'Actualizando' : '—');
+export const valuationText = (v: Copy['valuation']) => (v.amount != null ? mxn(v.amount) : v.status === 'actualizando' ? t('common.updating') : '—');
 
 export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const it = cp.item;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${TYPE_L[cp.type]} ${displayName(it)}, código ${it.code}, valuación ${valuationText(cp.valuation)}`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('ui.rowA11y', { type: typeLabel(cp.type), name: displayName(it), code: it.code, value: valuationText(cp.valuation) })} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
       <Photo item={it} size={64} rounded={10} />
       <View style={{ flex: 1, gap: 4 }}>
         <T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(it)}</T>
         <T v="code">{it.code}</T>
         <Tags tags={copyTags(cp)} />
-        {cp.type === 'set' && it.minifigCount ? <T v="caption">{cp.minifigsHave?.length ?? 0}/{it.minifigCount} minifiguras</T> : null}
-        {cp.integrity === 'incompleto' && cp.type === 'set' ? <View style={{ flexDirection: 'row', gap: 4 }}><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error} style={{ flex: 1 }}>{cp.missing ? `Faltan: ${cp.missing}` : 'Faltantes sin anotar'}</T></View> : null}
+        {cp.type === 'set' && it.minifigCount ? <T v="caption">{t('ui.figsOf', { have: cp.minifigsHave?.length ?? 0, total: it.minifigCount })}</T> : null}
+        {cp.integrity === 'incompleto' && cp.type === 'set' ? <View style={{ flexDirection: 'row', gap: 4 }}><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error} style={{ flex: 1 }}>{cp.missing ? t('ui.missing', { list: cp.missing }) : t('ui.missingNone')}</T></View> : null}
         {cp.type === 'fig' && cp.details ? <T v="caption">{cp.details}</T> : null}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>{cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? <T v="caption">Actualizando</T> : <T v="price">{mxn(cp.valuation.amount)}</T>}<T v="caption">valuación</T></View>
+      <View style={{ alignItems: 'flex-end' }}>{cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? <T v="caption">{t('common.updating')}</T> : <T v="price">{mxn(cp.valuation.amount)}</T>}<T v="caption">{t('ui.valuation')}</T></View>
     </Pressable>
   );
 }
 export function TypeTile({ icon, count, label, on, onPress }: { icon: IconName; count: number; label: string; on: boolean; onPress: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${count} ${label}${on ? ', filtro activo' : ''}`} onPress={() => { tap(); onPress(); }}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${count} ${label}${on ? t('ui.activeFilter') : ''}`} onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ flex: 1, minHeight: 84, borderRadius: 16, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.surface, padding: 12, justifyContent: 'space-between', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Icon name={icon} size={20} color={on ? c.selFg : c.text} />
       <View><T v="price" color={on ? c.selFg : c.text} style={{ fontSize: 22 }}>{count}</T><T v="caption" color={on ? c.selFg : c.text2}>{label}</T></View>
@@ -408,12 +415,12 @@ export function TypeTile({ icon, count, label, on, onPress }: { icon: IconName; 
   );
 }
 export function ThemeFolder({ theme, items, total, onPress }: { theme: string; items: Copy[]; total: number; onPress: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const ph = items.slice(0, 4);
   const s = items.filter((i) => i.type === 'set').length, f = items.filter((i) => i.type === 'fig').length, p = items.filter((i) => i.type === 'part').length;
-  const meta = [s && `${s} ${s === 1 ? 'set' : 'sets'}`, f && `${f} minifig.`, p && `${p} ${p === 1 ? 'lote' : 'lotes'}`].filter(Boolean).join(' · ');
+  const meta = [s && `${s} ${s === 1 ? t('ui.set1') : t('ui.setN')}`, f && `${f} ${t('ui.minifigShort')}`, p && `${p} ${p === 1 ? t('ui.lot1') : t('ui.lotN')}`].filter(Boolean).join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${theme}: ${items.length} ejemplares, ${meta}`} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 3, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('ui.folderA11y', { theme, n: items.length, meta })} onPress={onPress} style={({ pressed }) => ({ flex: 1, gap: 3, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ aspectRatio: 1, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: c.surface2, flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginBottom: 5 }}>
         {ph.map((cp) => <View key={cp.cid} style={{ flexBasis: ph.length === 1 ? '100%' : '48.5%', flexGrow: 1, height: ph.length <= 2 ? '100%' : '48.5%', backgroundColor: c.photoBg }}>{cp.item.imgUrl ? <Image source={{ uri: cp.item.imgUrl }} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}</View>)}
         {items.length > 4 ? <View style={{ position: 'absolute', right: 8, bottom: 8, backgroundColor: c.codeBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}><T v="code" color={c.codeFg} style={{ fontSize: 12 }}>+{items.length - 4}</T></View> : null}
@@ -425,25 +432,25 @@ export function ThemeFolder({ theme, items, total, onPress }: { theme: string; i
   );
 }
 export function CheckRow({ item, title, sub, on, onPress, readOnly }: { item: Item | null; title: string; sub: string; on: boolean; onPress?: () => void; readOnly?: boolean }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const content = <>
     <View style={{ opacity: on || readOnly ? 1 : 0.45 }}>{item ? <Photo item={item} size={48} rounded={9} /> : <View style={{ width: 48, height: 48, borderRadius: 9, backgroundColor: c.photoBg }} />}</View>
     <View style={{ flex: 1 }}><T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T><T v="caption" lines={1}>{sub}</T></View>
-    {readOnly ? <T v="caption" color={on ? c.success : c.error} style={{ fontWeight: '600' }}>{on ? 'La tengo' : 'Falta'}</T>
+    {readOnly ? <T v="caption" color={on ? c.success : c.error} style={{ fontWeight: '600' }}>{on ? t('ui.haveIt') : t('ui.missingOne')}</T>
       : <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={20} color={c.selFg} /> : null}</View>}
   </>;
   const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 60, padding: 6, paddingRight: 10, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: readOnly ? c.surface : c.bg, marginBottom: 6 };
   return onPress ? <Pressable accessibilityRole={readOnly ? 'button' : 'checkbox'} accessibilityState={{ checked: on }} accessibilityLabel={title} onPress={() => { tap(); onPress(); }} style={st}>{content}</Pressable> : <View style={st}>{content}</View>;
 }
 export function CollectorRow({ col, onPress, me }: { col: Collector; onPress: () => void; me?: boolean }) {
-  const { c } = useTheme();
-  const label = `${col.counts.sets} ${col.counts.sets === 1 ? 'set' : 'sets'}${col.counts.minifigs ? ` · ${col.counts.minifigs} minifiguras` : ''}`;
+  const { c } = useTheme(); const { t } = useT();
+  const label = `${col.counts.sets} ${col.counts.sets === 1 ? t('ui.set1') : t('ui.setN')}${col.counts.minifigs ? ` · ${t('ui.nMinifigs', { n: col.counts.minifigs })}` : ''}`;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${col.name}, ${label}. Ver colección`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('ui.viewCollection', { name: col.name, label })} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
       <Avatar name={col.name} color={col.avatarColor} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="callout" style={{ fontWeight: '600' }}>{col.name}{me ? '  (tú)' : ''}</T><T v="caption">{label}</T>
+        <T v="callout" style={{ fontWeight: '600' }}>{col.name}{me ? t('common.you') : ''}</T><T v="caption">{label}</T>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>{col.preview.map((p) => <Photo key={p.id} item={p} size={32} rounded={8} />)}</View>
       </View>
       <Icon name="chev" size={20} color={c.text2} />
@@ -451,33 +458,33 @@ export function CollectorRow({ col, onPress, me }: { col: Collector; onPress: ()
   );
 }
 export function PostCard({ post, onAuthor, onItem }: { post: Post; onAuthor: () => void; onItem: () => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const ago = timeAgo(post.createdAt);
-  const label = `${post.author.counts.sets} ${post.author.counts.sets === 1 ? 'set' : 'sets'}${post.author.counts.minifigs ? ` · ${post.author.counts.minifigs} minifiguras` : ''}`;
+  const label = `${post.author.counts.sets} ${post.author.counts.sets === 1 ? t('ui.set1') : t('ui.setN')}${post.author.counts.minifigs ? ` · ${t('ui.nMinifigs', { n: post.author.counts.minifigs })}` : ''}`;
   return (
     <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 18, overflow: 'hidden', marginBottom: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Abrir perfil de ${post.author.name}, ${label}`} onPress={onAuthor} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.openProfile', { name: post.author.name, label })} onPress={onAuthor} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
           <Avatar name={post.author.name} color={post.author.avatarColor} /><View><T v="callout" style={{ fontWeight: '600' }}>{post.author.name}</T><T v="caption">{label}</T></View>
         </Pressable>
         <T v="caption">{ago}</T>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Ver ficha de ${displayName(post.item)}`} onPress={onItem}><Photo item={post.item} ratio={4 / 3} rounded={0} code={post.item.code} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('ui.viewItem', { name: displayName(post.item) })} onPress={onItem}><Photo item={post.item} ratio={4 / 3} rounded={0} code={post.item.code} /></Pressable>
       <View style={{ padding: 14, gap: 10 }}>
         {post.note ? <T>{post.note}</T> : null}
         {post.state ? <Tags tags={copyTags({ type: post.item.type, condition: post.state.condition, presentation: post.state.presentation ?? undefined, integrity: post.state.integrity ?? undefined })} /> : null}
-        <Pressable accessibilityRole="button" onPress={onItem} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.surface2, alignSelf: 'flex-start', maxWidth: '100%' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.viewItem', { name: displayName(post.item) })} onPress={onItem} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.surface2, alignSelf: 'flex-start', maxWidth: '100%' }}>
           <Icon name={post.item.type === 'fig' ? 'fig' : 'set'} size={20} /><T v="code">{post.item.code}</T><T v="callout" lines={1} style={{ flexShrink: 1 }}>{displayName(post.item)}</T>
         </Pressable>
       </View>
     </View>
   );
 }
-export function publicSub(pc: PublicCopy) { return pc.condition ? `${LBL[pc.condition]}${pc.presentation ? ' · ' + LBL[pc.presentation] : ''}` : pc.item.theme; }
+export function publicSub(pc: PublicCopy) { return pc.condition ? `${lbl(pc.condition)}${pc.presentation ? ' · ' + lbl(pc.presentation) : ''}` : pc.item.theme; }
 export function timeAgo(iso: string) {
   const s = (Date.now() - Date.parse(iso)) / 1000;
-  if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`; if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
-  const d = Math.round(s / 86400); return d === 1 ? 'ayer' : `hace ${d} días`;
+  if (s < 3600) return t('time.min', { n: Math.max(1, Math.round(s / 60)) }); if (s < 86400) return t('time.hours', { n: Math.round(s / 3600) });
+  const d = Math.round(s / 86400); return d === 1 ? t('time.yesterday') : t('time.days', { n: d });
 }
 
 // ---------- Estructura ----------
@@ -498,24 +505,24 @@ export function Empty({ icon, title, body, action }: { icon: IconName; title: st
   return <View style={{ alignItems: 'center', gap: 10, padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border, borderRadius: 16, marginTop: 16 }}><Icon name={icon} size={28} color={c.text2} /><T v="headline" center>{title}</T>{body ? <T v="caption" center>{body}</T> : null}{action}</View>;
 }
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  const { c } = useTheme();
-  return <View accessibilityRole="alert" style={{ backgroundColor: c.errorBg, borderRadius: 12, padding: 12, gap: 8, marginTop: 12 }}><View style={{ flexDirection: 'row', gap: 8 }}><Icon name="alert" color={c.error} /><T color={c.error} style={{ flex: 1 }}>{message}</T></View>{onRetry ? <Btn label="Reintentar" variant="secondary" icon="retry" onPress={onRetry} /> : null}</View>;
+  const { c } = useTheme(); const { t } = useT();
+  return <View accessibilityRole="alert" style={{ backgroundColor: c.errorBg, borderRadius: 12, padding: 12, gap: 8, marginTop: 12 }}><View style={{ flexDirection: 'row', gap: 8 }}><Icon name="alert" color={c.error} /><T color={c.error} style={{ flex: 1 }}>{message}</T></View>{onRetry ? <Btn label={t('common.retry')} variant="secondary" icon="retry" onPress={onRetry} /> : null}</View>;
 }
 export function Loading() { const { c } = useTheme(); return <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={c.text} /></View>; }
 export function SplitLabel({ icon, label }: { icon?: IconName; label: string }) {
   const { c } = useTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 8 }}>{icon ? <Icon name={icon} size={20} color={c.text2} /> : null}<T v="label">{label}</T><View style={{ flex: 1, height: 1, backgroundColor: c.border }} /></View>;
 }
-/** Aviso obligatorio junto a cualquier valor estimado: no son precios oficiales. */
-export const ESTIMATE_NOTICE = 'Valor estimado, no oficial. Lo calcula Lewis Bricks con IA a partir de ventas y anuncios públicos en internet (eBay, Mercado Libre y tiendas). Los precios pueden variar.';
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+/** Aviso obligatorio junto a cualquier valor estimado: no son precios oficiales (clave `price.estimateNotice`). */
+export const estimateNotice = () => t('price.estimateNotice');
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * Valor de referencia de un artículo: BrickLink (si hay llaves) y la estimación de nuestro catálogo de precios
  * (nuevo y usado, con rango), precio de lanzamiento convertido, fecha, fuentes y el aviso de que no es oficial.
  */
 export function PriceReference({ it, calculating }: { it: ItemDetail; calculating?: boolean }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { t } = useT();
   const [open, setOpen] = useState(false);
   const m = it.market;
   const est = [m?.nuevo, m?.usado].filter(Boolean) as MarketEstimate[];
@@ -523,12 +530,12 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
   const sources = [...new Map(est.flatMap((e) => e.sources).map((x) => [x.url, x])).values()];
   const row = (label: string, e: MarketEstimate | null | undefined): [string, React.ReactNode] => [label, e?.avg != null
     ? <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e.avg)}</T>{e.low != null && e.high != null ? <T v="caption">{`${mxn(e.low)} – ${mxn(e.high)}`}</T> : null}</View>
-    : <T v="caption">{calculating || m?.stale ? 'Calculando…' : 'Sin referencia'}</T>];
+    : <T v="caption">{calculating || m?.stale ? t('common.calculating') : t('price.noReference')}</T>];
   const rows: [string, React.ReactNode][] = [];
-  if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push(['BrickLink nuevo', <Price value={it.prices.nuevo?.avg} />], ['BrickLink usado', <Price value={it.prices.usado?.avg} />]);
-  if (m) rows.push(row('Nuevo (estimado)', m.nuevo), row('Usado (estimado)', m.usado));
-  if (it.retail) rows.push(['Lanzamiento', <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
-  if (!rows.length) return <T v="caption">Sin valor de referencia para este artículo.</T>;
+  if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push([t('price.blNew'), <Price value={it.prices.nuevo?.avg} />], [t('price.blUsed'), <Price value={it.prices.usado?.avg} />]);
+  if (m) rows.push(row(t('price.estNew'), m.nuevo), row(t('price.estUsed'), m.usado));
+  if (it.retail) rows.push([t('price.retail'), <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
+  if (!rows.length) return <T v="caption">{t('price.none')}</T>;
   return (
     <View>
       <KV rows={rows} />
@@ -536,23 +543,23 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
         <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
             <Icon name="alert" size={20} color={c.text2} />
-            <T v="caption" style={{ flex: 1 }}>{ESTIMATE_NOTICE}</T>
+            <T v="caption" style={{ flex: 1 }}>{t('price.estimateNotice')}</T>
           </View>
-          {latest ? <T v="caption">{`Actualizado ${shortDate(latest)} · ${sources.length} ${sources.length === 1 ? 'fuente' : 'fuentes'}${it.currency === 'MXN' ? ' · convertido de USD al tipo de cambio del día' : ''}`}</T> : null}
+          {latest ? <T v="caption">{`${t('price.updated', { date: shortDate(latest) })} · ${sources.length} ${sources.length === 1 ? t('price.source1') : t('price.sourceN')}${it.currency === 'MXN' ? t('price.converted') : ''}`}</T> : null}
           {sources.length ? (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Ocultar fuentes' : 'Ver fuentes'} onPress={() => { tap(); animateLayout(); setOpen(!open); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
-              <T v="caption" color={c.text} style={{ fontWeight: '600', textDecorationLine: 'underline' }}>{open ? 'Ocultar fuentes' : `Ver fuentes (${sources.length})`}</T>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? t('price.hideSources') : t('price.showSources')} onPress={() => { tap(); animateLayout(); setOpen(!open); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+              <T v="caption" color={c.text} style={{ fontWeight: '600', textDecorationLine: 'underline' }}>{open ? t('price.hideSources') : t('price.showSourcesN', { n: sources.length })}</T>
             </Pressable>
           ) : null}
           {open ? sources.map((x) => (
-            <Pressable key={x.url} accessibilityRole="link" accessibilityLabel={`Abrir fuente: ${x.title}`} onPress={() => { if (/^https:\/\//.test(x.url)) Linking.openURL(x.url); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+            <Pressable key={x.url} accessibilityRole="link" accessibilityLabel={t('price.openSource', { title: x.title })} onPress={() => { if (/^https:\/\//.test(x.url)) Linking.openURL(x.url); }} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
               <T v="caption" lines={2} color={c.text}>{x.title}</T>
               <T v="caption" lines={1}>{x.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</T>
             </Pressable>
           )) : null}
         </View>
       ) : null}
-      <T v="caption" style={{ marginTop: 8 }}>{`Catálogo: Rebrickable.${it.prices.nuevo || it.prices.usado ? ' BrickLink: promedio de ventas de 6 meses.' : ''}${it.retail ? ' Precio de lanzamiento: Brickset.' : ''}`}</T>
+      <T v="caption" style={{ marginTop: 8 }}>{`${t('price.catalog')}${it.prices.nuevo || it.prices.usado ? t('price.blNote') : ''}${it.retail ? t('price.retailNote') : ''}`}</T>
     </View>
   );
 }
@@ -562,7 +569,7 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
 export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
-  const { c } = useTheme(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
+  const { c } = useTheme(); const { t } = useT(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
   const form = React.useContext(FormScroll); const box = useRef<any>(null);
   const revealOnFocus = () => {
     if (!form || !box.current) return;
@@ -586,7 +593,7 @@ export function Field({ label, value, onChange, placeholder, multiline, hint, se
           onFocus={() => { setF(true); revealOnFocus(); }} onBlur={() => setF(false)} accessibilityLabel={label}
           style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingLeft: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />
         {secure ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => { tap(); setShow(!show); }} hitSlop={4}
+          <Pressable accessibilityRole="button" accessibilityLabel={show ? t('ui.hidePassword') : t('ui.showPassword')} onPress={() => { tap(); setShow(!show); }} hitSlop={4}
             style={{ position: 'absolute', right: 4, top: 4, bottom: 4, width: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name={show ? 'eyeoff' : 'eye'} size={20} color={c.text2} />
           </Pressable>

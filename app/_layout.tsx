@@ -10,6 +10,7 @@ import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fon
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient as qc } from '@/api/queryClient';
 import { setCurrency } from '@/lib/currency';
+import { LangContext, getLanguage, setLanguage } from '@/lib/i18n';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { useAuth } from '@/store/auth';
@@ -69,7 +70,10 @@ function Themed() {
   const me = useMe();
   const s = me.data?.settings;
   setCurrency(s?.currency); // antes de pintar: formato y encabezado X-Currency
-  return <ThemeProvider pref={s?.theme ?? 'system'} accent={s?.accent ?? 'ambar'}><Nav /></ThemeProvider>;
+  // Idioma: el de la cuenta; sin sesión se queda el último usado (español al abrir la app).
+  const lang = s?.language ?? getLanguage();
+  setLanguage(lang); // antes de pintar: t() fuera de componentes
+  return <LangContext.Provider value={lang}><ThemeProvider pref={s?.theme ?? 'system'} accent={s?.accent ?? 'ambar'}><Nav /></ThemeProvider></LangContext.Provider>;
 }
 
 export default function Root() {
