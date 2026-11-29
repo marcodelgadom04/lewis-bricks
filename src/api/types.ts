@@ -5,7 +5,9 @@ export type Integrity = 'completo' | 'incompleto' | 'sin revisar';
 
 export type Item = { id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
 export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink'; fetchedAt: string };
-export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
+/** Precio de lanzamiento en la tienda oficial (Brickset), en su moneda original. */
+export type Retail = { amount: number; currency: 'USD' | 'GBP' | 'CAD' | 'EUR'; region: 'US' | 'UK' | 'CA' | 'DE'; firstAvailable: string | null; source: 'brickset' };
+export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; retail?: Retail | null; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
 
 export type Copy = {
   cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; addedAt: string;
@@ -13,7 +15,9 @@ export type Copy = {
   accessoriesHave?: string[]; fromSetId?: string | null; details?: string; quantity?: number; color?: string;
   item: Item; valuation: { amount: number | null; source: string | null; fetchedAt?: string; status?: 'vigente' | 'actualizando' | 'sin_precio' };
 };
-export type CollectionResponse = { items: Copy[]; summary: { total: number; currency: string; sets: number; minifigs: number; parts: number; priced: number; pending?: number } };
+/** Minifigura que el usuario tiene dentro de uno de sus sets (no es un ejemplar suelto). */
+export type SetFig = { key: string; item: Item; condition: Condition; fromSet: { cid: string; id: string; code: string; name: string } };
+export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; summary: { total: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number } };
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito';

@@ -11,6 +11,11 @@ import type { Copy, Item, Collector, Post, PublicCopy } from '@/api/types';
 
 export const MIN_TOUCH = Platform.OS === 'android' ? touch.android : touch.ios;
 export const mxn = (v: number | null | undefined) => (v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Math.round(v)));
+/** Precio de lanzamiento en su moneda original, p. ej. "US$799.99 · 2017". No se convierte a pesos: no inventamos tipo de cambio. */
+// Símbolos fijos: Hermes ignora `currencyDisplay` en es-MX y mostraría "USD 799.99".
+const CUR_SYMBOL: Record<string, string> = { USD: 'US$', GBP: '£', CAD: 'CA$', EUR: '€' };
+export const retailText = (r: { amount: number; currency: string; firstAvailable: string | null }) =>
+  `${CUR_SYMBOL[r.currency] ?? r.currency + ' '}${r.amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${r.firstAvailable ? ' · ' + r.firstAvailable.slice(0, 4) : ''}`;
 export const LBL: Record<string, string> = { nuevo: 'Nuevo', usado: 'Usado', sellado: 'Sellado', armado: 'Armado', desarmado: 'Desarmado', completo: 'Completo', incompleto: 'Incompleto', 'sin revisar': 'Sin revisar' };
 export const TYPE_L = { set: 'Set', fig: 'Minifigura', part: 'Pieza' } as const;
 export const displayName = (i: Item) => i.nameEs ?? i.name;

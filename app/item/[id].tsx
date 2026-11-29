@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useCollector, useItem } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, Price, Screen, SplitLabel, T, Tags, copyTags, displayName, TYPE_L } from '@/components/ui';
+import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, Price, Screen, SplitLabel, T, Tags, copyTags, displayName, retailText, TYPE_L } from '@/components/ui';
 
 export default function ItemScreen() {
   const { id, u } = useLocalSearchParams<{ id: string; u?: string }>();
@@ -52,8 +52,9 @@ export default function ItemScreen() {
         ...(it.type !== 'part' ? [['Piezas', (it.pieces ?? 0).toLocaleString('es-MX')] as [string, string]] : [['Color', it.color ?? '—'] as [string, string]]),
         ...(it.type === 'set' ? [['Minifiguras', String(it.minifigCount)] as [string, string]] : []),
         ['Ref. nuevo', <Price value={it.prices.nuevo?.avg} />], ['Ref. usado', <Price value={it.prices.usado?.avg} />],
+        ...(it.retail ? [['Lanzamiento', <T v="price">{retailText(it.retail)}</T>] as [string, React.ReactNode]] : []),
       ]} />
-      <T v="caption" style={{ marginTop: 8 }}>{ref ? 'Precio promedio de ventas en BrickLink (últimos 6 meses).' : 'Sin precio de BrickLink por ahora.'} Catálogo: Rebrickable.</T>
+      <T v="caption" style={{ marginTop: 8 }}>{ref ? 'Precio promedio de ventas en BrickLink (últimos 6 meses).' : 'Sin precio de BrickLink por ahora.'} Catálogo: Rebrickable.{it.retail ? ' Precio de lanzamiento: Brickset.' : ''}</T>
     </Screen>
   );
 }

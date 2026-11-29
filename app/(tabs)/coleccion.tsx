@@ -5,7 +5,7 @@ import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
 import { activeFilters, useCol } from '@/store/ui';
 import { useTheme } from '@/theme/theme';
 import type { Copy } from '@/api/types';
-import { Btn, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, FadeSwap, copySub, displayName, mxn, tap } from '@/components/ui';
+import { Btn, CheckRow, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, FadeSwap, copySub, displayName, mxn, tap } from '@/components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const SORTL = { recent: 'Recientes', name: 'Nombre', value: 'Valuación', code: 'Código', year: 'Año' } as const;
@@ -27,12 +27,21 @@ export default function Coleccion() {
       value: (a, b) => (b.valuation.amount ?? 0) - (a.valuation.amount ?? 0), code: (a, b) => a.item.code.localeCompare(b.item.code, 'es', { numeric: true }), year: (a, b) => (b.item.year ?? 0) - (a.item.year ?? 0) };
     return out.sort(by[f.sort]);
   }, [all, f]);
+  // Minifiguras dentro de tus sets: se muestran en el filtro Minifiguras (no tienen estado propio, heredan la condición del set).
+  const setFigs = useMemo(() => {
+    if (f.type !== 'fig' || f.presentation !== 'all' || f.integrity !== 'all') return [];
+    const s = norm(f.search.trim());
+    return (q.data?.setFigs ?? []).filter((sf) => (!s || norm(`${displayName(sf.item)} ${sf.item.name} ${sf.item.code} ${sf.fromSet.code} ${sf.fromSet.name}`).includes(s))
+      && (f.condition === 'all' || sf.condition === f.condition) && (!f.theme || sf.item.theme === f.theme));
+  }, [q.data, f]);
   const folders = useMemo(() => {
     const m = new Map<string, Copy[]>(); all.forEach((it) => { const t = it.item.theme || 'Sin tema'; m.set(t, [...(m.get(t) ?? []), it]); });
     return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es'));
   }, [all]);
 
   const open = (cid: string) => router.push({ pathname: '/copy/[cid]', params: { cid } });
+  const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
+  const shown = list.length + setFigs.length;
   const nf = activeFilters(f);
   const filtered = nf > 0 || !!f.search || f.type !== 'all';
   const s = q.data?.summary;
@@ -87,16 +96,26 @@ export default function Coleccion() {
             <ViewToggle value={f.view} onChange={(view) => f.set({ view })} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 8, minHeight: 32 }}>
-            <T v="caption">{list.length} {filtered ? (list.length === 1 ? 'resultado' : 'resultados') : list.length === 1 ? 'ejemplar' : 'ejemplares'} · {SORTL[f.sort]}</T>
+            <T v="caption">{shown} {filtered ? (shown === 1 ? 'resultado' : 'resultados') : shown === 1 ? 'ejemplar' : 'ejemplares'} · {SORTL[f.sort]}</T>
             {filtered ? <Pressable accessibilityRole="button" onPress={f.clear} style={{ minHeight: 44, justifyContent: 'center' }}><T v="caption" color={c.text} style={{ textDecorationLine: 'underline', fontWeight: '600' }}>Limpiar</T></Pressable> : null}
           </View>
           <FadeSwap swapKey={`${f.view}|${f.type}|${f.theme}|${f.sort}|${f.condition}|${f.presentation}|${f.integrity}`}>
-          {!list.length ? <Empty icon="filters" title="Nada coincide" body="Cambia la búsqueda o los filtros." action={<Btn label="Limpiar" variant="secondary" onPress={f.clear} />} />
-            : f.view === 'grid' ? (
+          {!shown ? <Empty icon="filters" title="Nada coincide" body="Cambia la búsqueda o los filtros." action={<Btn label="Limpiar" variant="secondary" onPress={f.clear} />} />
+            : <>
+            {f.view === 'grid' ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {list.map((cp) => <View key={cp.cid} style={{ width: '47.5%' }}><GridTile item={cp.item} title={displayName(cp.item)} sub={copySub(cp)} warn={cp.integrity === 'incompleto'} badge={cp.type === 'part' ? `× ${cp.quantity}` : undefined} onPress={() => open(cp.cid)} /></View>)}
               </View>
             ) : list.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => open(cp.cid)} />)}
+            {setFigs.length ? <>
+              <T v="label" style={{ marginTop: list.length ? 22 : 4, marginBottom: 10 }}>{`En tus sets · ${setFigs.length}`}</T>
+              {f.view === 'grid' ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                  {setFigs.map((sf) => <View key={sf.key} style={{ width: '47.5%' }}><GridTile item={sf.item} hideCode title={displayName(sf.item)} sub={`Del set ${sf.fromSet.code}`} a11y={`${displayName(sf.item)}, viene en el set ${sf.fromSet.code} ${sf.fromSet.name}`} onPress={() => openItem(sf.item.id)} /></View>)}
+                </View>
+              ) : setFigs.map((sf) => <CheckRow key={sf.key} item={sf.item} title={displayName(sf.item)} sub={`Del set ${sf.fromSet.code} · ${sf.fromSet.name}`} on readOnly onPress={() => openItem(sf.item.id)} />)}
+            </> : null}
+            </>}
           </FadeSwap>
         </>
       )}
