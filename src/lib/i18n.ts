@@ -303,7 +303,7 @@ const es = {
   'prof.export': 'Exportar colección',
   'prof.account': 'Cuenta',
   'prof.logout': 'Cerrar sesión',
-  'prof.legal': 'Lewis Bricks {v} · LEGO® es una marca del Grupo LEGO, que no patrocina esta app.',
+  'prof.legal': 'Lewis Bricks {v} · LEGO® es una marca del Grupo LEGO, que no patrocina, autoriza ni respalda esta app.',
   'prof.estimates': 'Los valores de la app son estimaciones, no precios oficiales. Pueden variar y no son una oferta de compra o venta.',
 
   // Ficha del catálogo
@@ -720,7 +720,7 @@ const en: Record<TKey, string> = {
   'prof.export': 'Export collection',
   'prof.account': 'Account',
   'prof.logout': 'Sign out',
-  'prof.legal': 'Lewis Bricks {v} · LEGO® is a trademark of the LEGO Group, which does not sponsor this app.',
+  'prof.legal': 'Lewis Bricks {v} · LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.',
   'prof.estimates': 'Values in the app are estimates, not official prices. They may vary and are not an offer to buy or sell.',
 
   'item.inCollectionOf': 'In {name}’s collection',

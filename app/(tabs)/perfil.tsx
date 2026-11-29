@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { useCollection, useMe, useUpdateSettings } from '@/api/hooks';
+import { useCollection, useMe, useServerInfo, useUpdateSettings } from '@/api/hooks';
 import { API_URL, api } from '@/api/client';
 import { useAuth } from '@/store/auth';
 import { useTheme } from '@/theme/theme';
@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n';
 
 export default function Perfil() {
   const { c, mode } = useTheme(); const router = useRouter(); const { t } = useT();
-  const me = useMe(); const col = useCollection(); const upd = useUpdateSettings(); const logout = useAuth((s) => s.logout);
+  const me = useMe(); const server = useServerInfo(); const col = useCollection(); const upd = useUpdateSettings(); const logout = useAuth((s) => s.logout);
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!me.data) return <Screen><Loading /></Screen>;
   const removeAccount = async () => {
@@ -108,8 +108,8 @@ export default function Perfil() {
       ) : null}
       <T v="caption" center style={{ marginTop: 22 }}>{t('prof.legal', { v: Constants.expoConfig?.version ?? '' })}</T>
       <T v="caption" center style={{ marginTop: 6 }}>{t('prof.estimates')}</T>
-      {/* Aviso obligatorio de los términos del API de BrickLink (texto literal). */}
-      <T v="caption" center style={{ marginTop: 6 }}>The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</T>
+      {/* Aviso obligatorio de los términos del API de BrickLink (texto literal): solo si el servidor usa BrickLink. */}
+      {server.data?.bricklink ? <T v="caption" center style={{ marginTop: 6 }}>The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</T> : null}
     </Screen>
   );
 }
