@@ -80,6 +80,9 @@ export default function Perfil() {
       </Group>
 
       <Group title="Colección">
+        <View style={{ padding: 14, gap: 8 }}><View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="book" size={20} /><T v="callout">Idioma</T></View>
+          <Segmented label="Idioma" value={s.language ?? 'es'} onChange={(language) => upd.mutate({ language })} options={[['es', 'Español'], ['en', 'English']]} />
+          {s.language === 'en' ? <T v="caption">English is coming soon: for now the app stays in Spanish.</T> : null}</View>
         <View style={{ padding: 14, gap: 8 }}><View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="globe" size={20} /><T v="callout">Moneda</T></View>
           <Segmented label="Moneda" value={s.currency ?? 'MXN'} onChange={(currency) => upd.mutate({ currency })} options={[['MXN', 'Pesos (MXN)'], ['USD', 'Dólares (USD)']]} />
           <T v="caption">Toda tu colección y los precios se muestran en esta moneda, al tipo de cambio del día.</T></View>

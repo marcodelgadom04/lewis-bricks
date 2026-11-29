@@ -30,6 +30,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 - **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
 - **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.
+- **Bienvenida** (`app/bienvenida.tsx`, siempre oscura): la primera vez que alguien entra o se registra (`settings.onboarded = false`) elige idioma (es/en) y moneda (MXN/USD). `Gate` en `app/_layout.tsx` la muestra y no deja seguir hasta guardar. El idioma inglés aún no traduce la app (solo esta pantalla); el resto sigue en español hasta implementar i18n.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
 - **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
 - **Cámara**: `fullScreenModal`, siempre oscura. Permite tomar foto o elegir de la galería (`expo-image-picker`). Toda foto se reduce a 1024 px JPG antes de enviarla y se identifica en el backend (`/recognize`). La app nunca llama a OpenAI ni guarda llaves.
@@ -75,7 +76,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 ## 6. Pantallas siempre oscuras
 
-`login`, `recuperar` y `camara` se envuelven en `<ThemeProvider pref="dark" accent="ambar">` para que **todos** los componentes usen la paleta oscura. No sobrescribas el `backgroundColor` de un `Btn` a mano: eso deja texto blanco sobre blanco.
+`login`, `recuperar`, `camara` y `bienvenida` se envuelven en `<ThemeProvider pref="dark" accent="ambar">` para que **todos** los componentes usen la paleta oscura. No sobrescribas el `backgroundColor` de un `Btn` a mano: eso deja texto blanco sobre blanco.
 
 ## 7. Movimiento
 

@@ -22,7 +22,7 @@ export type SetFig = { key: string; item: Item; condition: Condition; fromSet: {
 export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; summary: { total: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number; estimated?: boolean } };
 
 export type Settings = {
-  theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito'; currency?: 'MXN' | 'USD';
+  theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito'; currency?: 'MXN' | 'USD'; language?: 'es' | 'en'; onboarded?: boolean;
   notifications: { enabled: boolean; valueChanges: boolean; community: boolean; releases: boolean; missingReminders: boolean };
   privacy: { showInCommunity: boolean; showMinifigs: boolean; showItemState: boolean; showValuations: boolean };
 };

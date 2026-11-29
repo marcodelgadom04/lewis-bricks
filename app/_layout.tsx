@@ -22,19 +22,24 @@ function Gate() {
   const { token, ready } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const me = useMe();
+  // Primera vez (al registrarse o al entrar con una cuenta que aún no eligió): idioma y moneda.
+  const needsWelcome = !!token && me.data ? !me.data.settings.onboarded : false;
   useEffect(() => {
     if (!ready) return;
     const inAuth = segments[0] === 'login' || segments[0] === 'recuperar';
+    const inWelcome = segments[0] === 'bienvenida';
     if (!token && !inAuth) router.replace('/login');
-    else if (token && inAuth) router.replace('/');
-  }, [token, ready, segments]);
+    else if (token && needsWelcome && !inWelcome) router.replace('/bienvenida');
+    else if (token && me.data && !needsWelcome && (inAuth || inWelcome)) router.replace('/');
+  }, [token, ready, segments, needsWelcome, me.data]);
   return null;
 }
 
 function Nav() {
   const { c, mode } = useTheme();
   const seg = useSegments();
-  const authScreen = seg[0] === 'login' || seg[0] === 'recuperar' || seg[0] === 'camara'; // pantallas siempre oscuras
+  const authScreen = seg[0] === 'login' || seg[0] === 'recuperar' || seg[0] === 'camara' || seg[0] === 'bienvenida'; // pantallas siempre oscuras
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.bg).catch(() => {}); }, [c.bg]);
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [SHEET_DETENT], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
   return (
@@ -45,6 +50,7 @@ function Nav() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ animation: 'fade', statusBarStyle: 'light' }} />
         <Stack.Screen name="recuperar" options={{ statusBarStyle: 'light' }} />
+        <Stack.Screen name="bienvenida" options={{ animation: 'fade', statusBarStyle: 'light', gestureEnabled: false }} />
         <Stack.Screen name="admin" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="copy/[cid]" />
