@@ -12,6 +12,7 @@ import { useSocialAuth } from '@/api/social';
 import { useAuth } from '@/store/auth';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { Btn, ErrorBox, Field, Glass, Segmented, T, tap } from '@/components/ui';
+import { useT } from '@/lib/i18n';
 
 const PAPER = '#ECEDEA';
 
@@ -24,7 +25,7 @@ function GoogleMark() {
 }
 
 function Login() {
-  const { c } = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter();
+  const { c } = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter(); const { t } = useT();
   const social = useSocialAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [name, setName] = useState(''); const [username, setUsername] = useState('');
@@ -48,38 +49,38 @@ function Login() {
           <View style={{ alignItems: 'center', gap: 10, marginBottom: 24 }}>
             <Image source={require('../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 20 }} accessibilityLabel="Lewis Bricks" />
             <T v="display" color={PAPER} center>Lewis Bricks</T>
-            <T v="caption" color="#A6ADB4" center style={{ maxWidth: 300 }}>Identifica, guarda y recuerda el estado de cada set, minifigura y pieza.</T>
+            <T v="caption" color="#A6ADB4" center style={{ maxWidth: 300 }}>{t('login.tagline')}</T>
           </View>
 
           <Glass radius={28} scheme="dark" style={{ padding: 16, gap: 10 }}>
-            <Segmented label="Acceso" value={mode} onChange={(m) => { setMode(m); setErr(''); }} options={[['login', 'Entrar'], ['register', 'Crear cuenta']]} />
+            <Segmented label={t('login.access')} value={mode} onChange={(m) => { setMode(m); setErr(''); }} options={[['login', t('login.signIn')], ['register', t('login.register')]]} />
             {Platform.OS === 'ios' && social.appleAvailable ? (
               <AppleAuthentication.AppleAuthenticationButton key={mode}
                 buttonType={reg ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
                 buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE} cornerRadius={14} style={{ height: 52, width: '100%', marginTop: 6 }} onPress={social.apple} />
             ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={reg ? 'Registrarse con Google' : 'Continuar con Google'} disabled={!!social.loading} onPress={() => { tap(); social.google(); }}
+            <Pressable accessibilityRole="button" accessibilityLabel={reg ? t('login.googleRegister') : t('login.googleContinue')} disabled={!!social.loading} onPress={() => { tap(); social.google(); }}
               style={({ pressed }) => ({ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: social.loading ? 0.6 : 1 })}>
-              <GoogleMark /><T v="callout" style={{ fontWeight: '600' }}>{social.loading === 'google' ? 'Conectando…' : reg ? 'Registrarse con Google' : 'Continuar con Google'}</T>
+              <GoogleMark /><T v="callout" style={{ fontWeight: '600' }}>{social.loading === 'google' ? t('login.connecting') : reg ? t('login.googleRegister') : t('login.googleContinue')}</T>
             </Pressable>
             {social.error ? <ErrorBox message={social.error} /> : null}
-            <T v="caption" center style={{ marginTop: 4 }}>{reg ? 'Con Apple o Google tu cuenta se crea al instante. O usa tu correo:' : 'o entra con tu correo'}</T>
+            <T v="caption" center style={{ marginTop: 4 }}>{reg ? t('login.regHint') : t('login.orEmail')}</T>
 
             {reg && <>
-              <Field label="Nombre" value={name} onChange={setName} autoCapitalize="words" />
-              <Field label="Usuario" value={username} onChange={(s) => setUsername(s.toLowerCase())} autoCapitalize="none" hint="3 a 24 caracteres: letras, números, punto o guion bajo" />
+              <Field label={t('common.name')} value={name} onChange={setName} autoCapitalize="words" />
+              <Field label={t('common.username')} value={username} onChange={(s) => setUsername(s.toLowerCase())} autoCapitalize="none" hint={t('common.usernameHint')} />
             </>}
-            <Field label="Correo" value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
-            <Field label="Contraseña" value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? 'Mínimo 8 caracteres' : undefined} />
+            <Field label={t('common.email')} value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <Field label={t('common.password')} value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? t('common.minPassword') : undefined} />
             {err ? <ErrorBox message={err} /> : null}
-            <Btn label={reg ? 'Crear cuenta con correo' : 'Entrar'} onPress={submit} loading={busy} disabled={!email || !password || (reg && (!name || !username))} style={{ marginTop: 8 }} />
+            <Btn label={reg ? t('login.registerEmail') : t('login.signIn')} onPress={submit} loading={busy} disabled={!email || !password || (reg && (!name || !username))} style={{ marginTop: 8 }} />
             {!reg ? (
-              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/recuperar', params: { email } })} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="callout" color={PAPER} style={{ textDecorationLine: 'underline' }}>¿Olvidaste tu contraseña?</T>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('login.forgot')} onPress={() => router.push({ pathname: '/recuperar', params: { email } })} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <T v="callout" color={PAPER} style={{ textDecorationLine: 'underline' }}>{t('login.forgot')}</T>
               </Pressable>
             ) : null}
           </Glass>
-          <T v="caption" color="#8B9299" center style={{ marginTop: 16 }}>LEGO® es una marca del Grupo LEGO, que no patrocina, autoriza ni respalda esta app.</T>
+          <T v="caption" color="#8B9299" center style={{ marginTop: 16 }}>{t('login.legal')}</T>
         </ScrollView>
       </KeyboardAvoidingView>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: '#15181B', opacity: 0.96 }} />

@@ -3,63 +3,63 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useCollector, useItem, requestEstimate } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, TYPE_L } from '@/components/ui';
+import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, isTranslatedName, typeLabel } from '@/components/ui';
+import { useT } from '@/lib/i18n';
 
 export default function ItemScreen() {
   const { id, u } = useLocalSearchParams<{ id: string; u?: string }>();
-  const router = useRouter(); const { c } = useTheme();
+  const router = useRouter(); const { c } = useTheme(); const { t, locale } = useT();
   const q = useItem(id); const col = useCollection(); const owner = useCollector(u);
   // Si la estimación de mercado falta o venció, se pide una vez al abrir; useItem vuelve a consultar mientras se calcula.
   const asked = useRef<string | null>(null);
   useEffect(() => { if (id && q.data?.market?.stale && asked.current !== id) { asked.current = id; requestEstimate(id); } }, [id, q.data?.market?.stale]);
   if (q.isLoading) return <Screen tabs={false}><Loading /></Screen>;
-  if (q.error || !q.data) return <Screen tabs={false}><IconBtn name="back" label="Volver" onPress={() => router.back()} /><ErrorBox message={(q.error as Error)?.message ?? 'No encontrado'} onRetry={() => q.refetch()} /></Screen>;
+  if (q.error || !q.data) return <Screen tabs={false}><IconBtn name="back" label={t('common.back')} onPress={() => router.back()} /><ErrorBox message={(q.error as Error)?.message ?? t('common.notFound')} onRetry={() => q.refetch()} /></Screen>;
   const it = q.data;
   const mine = col.data?.items.filter((x) => x.catalogId === it.id) ?? [];
   const theirs = owner.data?.items.find((x) => x.item.id === it.id);
   return (
     <Screen tabs={false}>
-      <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />
+      <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />
       <View style={{ marginHorizontal: -16, marginTop: 4 }}><Photo item={it} rounded={0} code={it.code} full /></View>
       <View style={{ marginTop: 16, gap: 4 }}>
-        <T v="label">{TYPE_L[it.type]} · {it.theme || 'Sin tema'}{it.year ? ` · ${it.year}` : ''}</T>
+        <T v="label">{typeLabel(it.type)} · {it.theme || t('common.noTheme')}{it.year ? ` · ${it.year}` : ''}</T>
         <T v="title" accessibilityRole="header">{displayName(it)}</T>
-        {it.nameEs ? <T v="caption">{it.name}</T> : null}
+        {isTranslatedName(it) ? <T v="caption">{it.name}</T> : null}
       </View>
       {theirs && owner.data ? (
         <View style={{ flexDirection: 'row', gap: 10, backgroundColor: c.surface2, borderRadius: 12, padding: 12, marginTop: 14 }}>
           <Avatar name={owner.data.profile.name} color={owner.data.profile.avatarColor} />
-          <View style={{ flex: 1, gap: 4 }}><T style={{ fontWeight: '600' }}>En la colección de {owner.data.profile.name}</T>
+          <View style={{ flex: 1, gap: 4 }}><T style={{ fontWeight: '600' }}>{t('item.inCollectionOf', { name: owner.data.profile.name })}</T>
             {theirs.condition ? <Tags tags={copyTags({ type: it.type, condition: theirs.condition, presentation: theirs.presentation ?? undefined, integrity: theirs.integrity ?? undefined })} /> : null}
-            <T v="caption">Valuación y notas privadas ocultas.</T></View>
+            <T v="caption">{t('item.hidden')}</T></View>
         </View>
       ) : null}
-      <Btn label={mine.length ? 'Añadir otro ejemplar' : 'Añadir a mi colección'} icon="plus" style={{ marginTop: 16 }} onPress={() => router.push({ pathname: '/registrar/[id]', params: { id: it.id } })} />
-      {mine.length ? <><SplitLabel label={`Tus ejemplares (${mine.length})`} />{mine.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: cp.cid } })} />)}</> : null}
+      <Btn label={mine.length ? t('common.addAnother') : t('common.addToCollection')} icon="plus" style={{ marginTop: 16 }} onPress={() => router.push({ pathname: '/registrar/[id]', params: { id: it.id } })} />
+      {mine.length ? <><SplitLabel label={t('item.yourCopies', { n: mine.length })} />{mine.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: cp.cid } })} />)}</> : null}
       {it.type === 'set' && it.minifigs.length ? <>
-        <SplitLabel icon="fig" label={`Minifiguras del set · ${it.minifigCount}`} />
+        <SplitLabel icon="fig" label={t('item.setFigs', { n: it.minifigCount })} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ marginHorizontal: -16 }}>
           <View style={{ width: 6 }} />
-          {it.minifigs.map((f) => <View key={f.id} style={{ width: 120 }}><GridTile item={f} hideCode title={f.name} sub={f.quantity > 1 ? `× ${f.quantity}` : f.code} owned={!!col.data?.items.some((x) => x.catalogId === f.id)} onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} /></View>)}
+          {it.minifigs.map((f) => <View key={f.id} style={{ width: 120 }}><GridTile item={f} hideCode title={displayName(f)} sub={f.quantity > 1 ? `× ${f.quantity}` : f.code} owned={!!col.data?.items.some((x) => x.catalogId === f.id)} onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} /></View>)}
           <View style={{ width: 6 }} />
         </ScrollView>
       </> : null}
       {it.type === 'fig' ? <>
-        {it.sets.length ? <><SplitLabel icon="set" label="Pertenece a" /><View style={{ gap: 8 }}>{it.sets.slice(0, 8).map((s) => <InventoryLink key={s.id} label={displayName(s)} code={s.code} onPress={() => router.push({ pathname: '/item/[id]', params: { id: s.id } })} />)}</View></> : null}
-        {it.accessories.length ? <><SplitLabel icon="tag" label={`Accesorios · ${it.accessories.length}`} />{it.accessories.map((a) => <T key={a} style={{ paddingVertical: 6 }}>• {a}</T>)}</> : null}
+        {it.sets.length ? <><SplitLabel icon="set" label={t('item.belongsTo')} /><View style={{ gap: 8 }}>{it.sets.slice(0, 8).map((s) => <InventoryLink key={s.id} label={displayName(s)} code={s.code} onPress={() => router.push({ pathname: '/item/[id]', params: { id: s.id } })} />)}</View></> : null}
+        {it.accessories.length ? <><SplitLabel icon="tag" label={t('item.accessories', { n: it.accessories.length })} />{it.accessories.map((a) => <T key={a} style={{ paddingVertical: 6 }}>• {a}</T>)}</> : null}
       </> : null}
-      <SplitLabel icon={it.type} label="Modelo del catálogo" />
+      <SplitLabel icon={it.type} label={t('item.catalogModel')} />
       <KV rows={[
-        ['Código', <T v="code">{it.code}</T>], ['Tema', it.theme || '—'], ['Año', it.year ? String(it.year) : '—'],
-        ...(it.type !== 'part' ? [['Piezas', (it.pieces ?? 0).toLocaleString('es-MX')] as [string, string]] : [['Color', it.color ?? '—'] as [string, string]]),
-        ...(it.type === 'set' ? [['Minifiguras', String(it.minifigCount)] as [string, string]] : []),
+        [t('sort.code'), <T v="code">{it.code}</T>], [t('item.theme'), it.theme || '—'], [t('sort.year'), it.year ? String(it.year) : '—'],
+        ...(it.type !== 'part' ? [[t('item.pieces'), (it.pieces ?? 0).toLocaleString(locale)] as [string, string]] : [[t('item.color'), it.color ?? '—'] as [string, string]]),
+        ...(it.type === 'set' ? [[t('common.minifigs'), String(it.minifigCount)] as [string, string]] : []),
       ]} />
-      <SplitLabel icon="tag" label="Valor de referencia" />
+      <SplitLabel icon="tag" label={t('item.refValue')} />
       <PriceReference it={it} />
     </Screen>
   );
 }
 function InventoryLink({ label, code, onPress }: { label: string; code: string; onPress: () => void }) {
-  const { c } = useTheme();
   return <Btn label={`${code} · ${label}`} variant="secondary" onPress={onPress} style={{ justifyContent: 'flex-start' }} />;
 }

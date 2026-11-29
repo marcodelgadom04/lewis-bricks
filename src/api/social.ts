@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { User } from './types';
 import { useAuth } from '@/store/auth';
+import { t } from '@/lib/i18n';
 
 WebBrowser.maybeCompleteAuthSession();
 const UNCONFIGURED = 'unconfigured.apps.googleusercontent.com';
@@ -39,7 +40,7 @@ export function useSocialAuth() {
   useEffect(() => {
     if (response?.type !== 'success') {
       if (response) setLoading(null);
-      if (response?.type === 'error') setError('No se pudo iniciar sesión con Google. Revisa tu conexión e inténtalo de nuevo.');
+      if (response?.type === 'error') setError(t('err.google'));
       return;
     }
     const token = response.params.id_token ?? response.authentication?.idToken;
@@ -50,7 +51,7 @@ export function useSocialAuth() {
 
   const google = async () => {
     setError('');
-    if (!googleClientId || !request) { setError('Google aún no está configurado para esta plataforma.'); return; }
+    if (!googleClientId || !request) { setError(t('err.googleUnconfigured')); return; }
     setLoading('google');
     const r = await prompt();
     if (r.type !== 'success') setLoading(null);
@@ -62,16 +63,16 @@ export function useSocialAuth() {
     try {
       cred = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL] });
     } catch (e) {
-      // Los errores nativos de Apple llegan en inglés; se muestran en español.
-      if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED') setError('No se pudo iniciar sesión con Apple. Revisa que el dispositivo tenga una cuenta de Apple activa en Ajustes.');
+      // Los errores nativos de Apple llegan en inglés; se muestran traducidos al idioma de la app.
+      if ((e as { code?: string }).code !== 'ERR_REQUEST_CANCELED') setError(t('err.apple'));
       setLoading(null); return;
     }
     try {
-      if (!cred.identityToken) throw new Error('Apple no devolvió un token válido. Inténtalo de nuevo.');
+      if (!cred.identityToken) throw new Error(t('err.appleToken'));
       const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ') || undefined;
       await finish('apple', cred.identityToken, name);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Inténtalo de nuevo.');
+      setError(e instanceof Error ? e.message : t('err.tryAgain'));
     } finally { setLoading(null); }
   };
 

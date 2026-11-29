@@ -10,6 +10,7 @@ import { recognizePhoto } from '@/api/hooks';
 import type { Recognition } from '@/api/types';
 import { Btn, Icon, IconBtn, Photo, T, displayName, tap } from '@/components/ui';
 import { ThemeProvider } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 const W = '#F2F2EF';
 type Status = 'live' | 'analyzing' | 'results' | 'nomatch' | 'error';
@@ -18,7 +19,7 @@ type Status = 'live' | 'analyzing' | 'results' | 'nomatch' | 'error';
 export default function CamaraScreen() { return <ThemeProvider pref="dark" accent="ambar"><Camara /></ThemeProvider>; }
 
 function Camara() {
-  const router = useRouter(); const ins = useSafeAreaInsets();
+  const router = useRouter(); const ins = useSafeAreaInsets(); const { t } = useT();
   const [perm, requestPerm] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
   const [kind, setKind] = useState<'set' | 'fig'>('set');
@@ -36,7 +37,7 @@ function Camara() {
     try {
       const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       setShot(small.uri);
-      if (!small.base64) throw new Error('No se pudo preparar la foto. Intenta con otra.');
+      if (!small.base64) throw new Error(t('cam.prepFail'));
       const r = await recognizePhoto(small.base64, kind);
       const withMatch = r.items.filter((i) => i.match);
       if (!withMatch.length) { setStatus('nomatch'); return; }
@@ -60,11 +61,11 @@ function Camara() {
 
   const top = (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <IconBtn name="close" label="Cerrar cámara" onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.12)' }} />
+      <IconBtn name="close" label={t('cam.close')} onPress={() => router.back()} style={{ backgroundColor: 'rgba(255,255,255,0.12)' }} />
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, padding: 3 }}>
         {(['set', 'fig'] as const).map((k) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: kind === k }} onPress={() => { tap(); setKind(k); retake(); }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 9, justifyContent: 'center', backgroundColor: kind === k ? W : 'transparent' }}>
-            <T v="callout" color={kind === k ? '#0A0B0C' : '#DADBD7'} style={{ fontWeight: '600' }}>{k === 'set' ? 'Set' : 'Minifigura'}</T>
+          <Pressable key={k} accessibilityRole="tab" accessibilityLabel={k === 'set' ? t('type.set') : t('type.fig')} accessibilityState={{ selected: kind === k }} onPress={() => { tap(); setKind(k); retake(); }} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 9, justifyContent: 'center', backgroundColor: kind === k ? W : 'transparent' }}>
+            <T v="callout" color={kind === k ? '#0A0B0C' : '#DADBD7'} style={{ fontWeight: '600' }}>{k === 'set' ? t('type.set') : t('type.fig')}</T>
           </Pressable>
         ))}
       </View>
@@ -75,15 +76,15 @@ function Camara() {
   const stateCard = (icon: any, title: string, body: string, primary: React.ReactNode) => (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,13,14,0.86)', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]} accessibilityRole="alert">
       <Icon name={icon} size={28} color={W} /><T v="headline" color={W} center>{title}</T><T v="caption" color="#BFC2BE" center>{body}</T>
-      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label="Elegir de la galería" variant="secondary" icon="gallery" onPress={fromGallery} /><Btn label="Buscar a mano" variant="ghost" icon="search" onPress={manual} /></View>
+      <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 6 }}>{primary}<Btn label={t('cam.gallery')} variant="secondary" icon="gallery" onPress={fromGallery} /><Btn label={t('cam.manual')} variant="ghost" icon="search" onPress={manual} /></View>
     </View>
   );
 
   let body: React.ReactNode;
   if (!perm && !shot) body = <ActivityIndicator color={W} style={{ flex: 1 }} />;
-  else if (!shot && !perm?.granted) body = <View style={{ flex: 1 }}>{stateCard('privacy', 'Sin acceso a la cámara', perm?.canAskAgain ? 'Permite el acceso para identificar sets y minifiguras con una foto.' : 'Actívalo en Ajustes › Lewis Bricks › Cámara. Mientras, busca por nombre o código.',
-    perm?.canAskAgain ? <Btn label="Permitir cámara" icon="camera" onPress={requestPerm} /> : <Btn label="Abrir Ajustes" onPress={() => Linking.openSettings()} />)}</View>;
-  else if (!shot && camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', 'Cámara no disponible', 'Otra app la está usando o este dispositivo no tiene cámara.', <Btn label="Reintentar" icon="retry" onPress={() => setCamError(false)} />)}</View>;
+  else if (!shot && !perm?.granted) body = <View style={{ flex: 1 }}>{stateCard('privacy', t('cam.noAccess'), perm?.canAskAgain ? t('cam.allowBody') : t('cam.settingsBody'),
+    perm?.canAskAgain ? <Btn label={t('cam.allow')} icon="camera" onPress={requestPerm} /> : <Btn label={t('cam.openSettings')} onPress={() => Linking.openSettings()} />)}</View>;
+  else if (!shot && camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', t('cam.unavailable'), t('cam.unavailableBody'), <Btn label={t('common.retry')} icon="retry" onPress={() => setCamError(false)} />)}</View>;
   else body = (
     <View style={{ flex: 1, margin: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1C1E20' }}>
       {shot ? <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" onMountError={() => setCamError(true)} />}
@@ -93,12 +94,12 @@ function Camara() {
       </View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center' }}>
         <T v="callout" color={W} center style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }} accessibilityLiveRegion="polite">
-          {status === 'live' ? (kind === 'set' ? 'Encuadra la caja o el número impreso' : 'Centra la minifigura de frente') : status === 'analyzing' ? 'Analizando…' : ''}
+          {status === 'live' ? (kind === 'set' ? t('cam.frameSet') : t('cam.frameFig')) : status === 'analyzing' ? t('cam.analyzing') : ''}
         </T>
       </View>
       {status === 'analyzing' ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator color={W} size="large" /></View> : null}
-      {status === 'nomatch' ? stateCard('alert', 'Sin coincidencias', 'Acércate al número del set o encuadra la figura de frente con buena luz.', <Btn label="Repetir toma" icon="retry" onPress={retake} />) : null}
-      {status === 'error' ? stateCard('alert', 'No se pudo identificar', errMsg || 'El reconocimiento no está disponible.', <Btn label="Repetir toma" icon="retry" onPress={retake} />) : null}
+      {status === 'nomatch' ? stateCard('alert', t('cam.noMatch'), t('cam.noMatchBody'), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
+      {status === 'error' ? stateCard('alert', t('cam.failed'), errMsg || t('cam.recUnavailable'), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
     </View>
   );
 
@@ -108,42 +109,42 @@ function Camara() {
       {body}
       {status === 'results' ? (
         <View style={{ backgroundColor: '#15181B', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: ins.bottom + 16, maxHeight: '55%' }}>
-          <T v="headline" color={W}>¿Es este modelo?</T><T v="caption" color="#BFC2BE" style={{ marginBottom: 10 }}>Confirma antes de guardar</T>
+          <T v="headline" color={W}>{t('cam.isThis')}</T><T v="caption" color="#BFC2BE" style={{ marginBottom: 10 }}>{t('cam.confirm')}</T>
           <ScrollView>
             {res.map((r) => { const m = r.match!; const on = pick === m.id; return (
-              <Pressable key={m.id + r.externalId} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
+              <Pressable key={m.id + r.externalId} accessibilityRole="radio" accessibilityLabel={`${m.code} ${displayName(m)}`} accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
                 style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? W : 'rgba(255,255,255,0.18)', marginBottom: 8 }}>
                 <Photo item={m} size={64} rounded={10} />
-                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{Math.round(r.score * 100)} % de coincidencia</T></View>
+                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{t('cam.match', { n: Math.round(r.score * 100) })}</T></View>
               </Pressable>); })}
           </ScrollView>
           <View style={{ gap: 8, marginTop: 6 }}>
-            <Btn label="Sí, es este" icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
-            <View style={{ flexDirection: 'row', gap: 8 }}><Btn label="Repetir toma" variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label="Buscar a mano" variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
+            <Btn label={t('cam.yes')} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
+            <View style={{ flexDirection: 'row', gap: 8 }}><Btn label={t('cam.retake')} variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label={t('cam.manual')} variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
           </View>
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: ins.bottom + 16, paddingTop: 8 }}>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            {perm?.granted && !camError && status !== 'nomatch' && status !== 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="Buscar a mano" onPress={manual} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            {perm?.granted && !camError && status !== 'nomatch' && status !== 'error' ? <Pressable accessibilityRole="button" accessibilityLabel={t('cam.manual')} onPress={manual} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="search" size={20} color={W} /></View>
-              <T v="caption" color={W} style={{ fontWeight: '600' }}>Buscar a mano</T>
+              <T v="caption" color={W} style={{ fontWeight: '600' }}>{t('cam.manual')}</T>
             </Pressable> : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Tomar foto" disabled={status !== 'live' || !perm?.granted || camError} onPress={capture}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('cam.takePhoto')} disabled={status !== 'live' || !perm?.granted || camError} onPress={capture}
             style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: W, alignItems: 'center', justifyContent: 'center', opacity: status !== 'live' || !perm?.granted ? 0.35 : 1 }}>
             {({ pressed }) => <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: W, transform: [{ scale: pressed ? 0.88 : 1 }] }} />}
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
             {status === 'live' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Elegir foto de la galería" onPress={fromGallery} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('cam.galleryPhoto')} onPress={fromGallery} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="gallery" size={20} color={W} /></View>
-                <T v="caption" color={W} style={{ fontWeight: '600' }}>Galería</T>
+                <T v="caption" color={W} style={{ fontWeight: '600' }}>{t('cam.galleryShort')}</T>
               </Pressable>
             ) : status === 'nomatch' || status === 'error' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Repetir toma" onPress={retake} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('cam.retake')} onPress={retake} style={{ minHeight: 56, minWidth: 88, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="retry" size={20} color={W} /></View>
-                <T v="caption" color={W} style={{ fontWeight: '600' }}>Repetir</T>
+                <T v="caption" color={W} style={{ fontWeight: '600' }}>{t('cam.retakeShort')}</T>
               </Pressable>
             ) : null}
           </View>

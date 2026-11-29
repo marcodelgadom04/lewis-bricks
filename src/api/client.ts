@@ -1,5 +1,6 @@
 import { useAuth } from '@/store/auth';
 import { getCurrency } from '@/lib/currency';
+import { t } from '@/lib/i18n';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3333/api/v1').replace(/\/$/, '');
 
@@ -15,11 +16,11 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   try {
     res = await fetch(API_URL + path, { ...init, headers, body: init.json !== undefined ? JSON.stringify(init.json) : init.body });
   } catch {
-    throw new ApiError(0, 'Sin conexión con el servidor. Revisa tu internet.');
+    throw new ApiError(0, t('err.offline'));
   }
   if (res.status === 401 && token) { await useAuth.getState().logout(); }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, body.error ?? 'Algo salió mal');
+  if (!res.ok) throw new ApiError(res.status, body.error ?? t('err.generic'));
   return body as T;
 }
