@@ -350,11 +350,12 @@ export function CatalogTile({ item, owned, onOpen, onAdd }: { item: Item; owned:
         <Icon name="plus" color={c.selFg} />
       </Pressable>
       <Pressable onPress={onOpen} accessibilityElementsHidden importantForAccessibility="no">
-        <T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(item)}</T>
+        {/* Siempre 2 renglones de título: las tarjetas de una fila miden lo mismo. */}
+        <T v="callout" lines={2} style={{ fontWeight: '600', minHeight: 44 }}>{displayName(item)}</T>
         <T v="caption" lines={1}>{meta}</T>
       </Pressable>
       {owned ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.addAnotherNamed', { name: displayName(item) })} onPress={() => { tap(); onAdd(); }} style={{ minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('ui.addAnotherNamed', { name: displayName(item) })} onPress={() => { tap(); onAdd(); }} style={{ minHeight: 40, marginTop: 'auto', borderRadius: 10, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}>
           <Icon name="plus" size={20} /><T v="caption" color={c.text} style={{ fontWeight: '600' }}>{t('ui.anotherCopy')}</T>
         </Pressable>
       ) : null}
@@ -372,7 +373,7 @@ export function GridTile({ item, title, sub, warn, badge, owned, onPress, a11y, 
         {owned ? <View style={{ position: 'absolute', top: 10, right: 10, width: 24, height: 24, borderRadius: 12, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={20} color="#FFFFFF" /></View> : null}
         {badge ? <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: c.codeBg, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 }}><T v="code" color={c.codeFg} style={{ fontSize: 12 }}>{badge}</T></View> : null}
       </View>
-      <T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T>
+      <T v="callout" lines={2} style={{ fontWeight: '600', minHeight: 44 }}>{title}</T>
       {sub ? <T v="caption" lines={1}>{sub}</T> : null}
     </Pressable>
   );
