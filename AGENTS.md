@@ -59,6 +59,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 | `Row` / `Group` / `SwitchRow` | Filas de ajustes | El valor de la derecha se ajusta (máx. 42 %) y nunca pisa la etiqueta |
 | `Glass` | Superficie de vidrio | Solo navegación y elementos flotantes |
 | `Empty` / `ErrorBox` / `Loading` | Estados vacío / error / carga | Toda pantalla con datos remotos debe cubrir los tres |
+| `ValueStat` | Tarjeta de total en Colección | Valor de lanzamiento y Lo que pagaste, con cuánto cubre ("1 de 2 sets") |
 | `PriceReference` | Valor de referencia del detalle | BrickLink, estimación nuevo/usado con rango, lanzamiento convertido, aviso, fecha y fuentes |
 | `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
 | `animateLayout()` | Anima el reacomodo de tarjetas | Llamarlo justo antes de cambiar un filtro (el store `useCol` ya lo hace) |

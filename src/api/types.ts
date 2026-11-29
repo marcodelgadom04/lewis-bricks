@@ -9,7 +9,7 @@ export type Price = { condition: Condition; avg: number | null; min: number | nu
 export type Retail = { amount: number; currency: 'USD' | 'GBP' | 'CAD' | 'EUR'; region: 'US' | 'UK' | 'CA' | 'DE'; firstAvailable: string | null; source: 'brickset'; converted?: number | null; convertedCurrency?: 'MXN' | 'USD' };
 /** Estimación de nuestro catálogo de precios (IA + búsqueda web). No es precio oficial. */
 export type MarketEstimate = { low: number | null; avg: number | null; high: number | null; currency: string; usd: { low: number | null; avg: number | null; high: number | null }; sourceCount: number; sources: { title: string; url: string }[]; fetchedAt: string };
-export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; retail?: Retail | null; market?: { nuevo: MarketEstimate | null; usado: MarketEstimate | null; stale: boolean } | null; currency?: 'MXN' | 'USD'; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
+export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | null }; retail?: Retail | null; community?: { nuevo: { avg: number; count: number } | null; usado: { avg: number; count: number } | null }; market?: { nuevo: MarketEstimate | null; usado: MarketEstimate | null; stale: boolean } | null; currency?: 'MXN' | 'USD'; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
 
 export type Copy = {
   cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; addedAt: string;
@@ -19,7 +19,8 @@ export type Copy = {
 };
 /** Minifigura que el usuario tiene dentro de uno de sus sets (no es un ejemplar suelto). */
 export type SetFig = { key: string; item: Item; condition: Condition; fromSet: { cid: string; id: string; code: string; name: string } };
-export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; summary: { total: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number; estimated?: boolean } };
+export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; summary: { total: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number; estimated?: boolean;
+  retail?: { total: number; count: number; of: number }; paid?: { total: number; count: number; of: number } } };
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito'; currency?: 'MXN' | 'USD'; language?: 'es' | 'en'; onboarded?: boolean;

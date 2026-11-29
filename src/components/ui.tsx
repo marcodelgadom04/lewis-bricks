@@ -405,6 +405,18 @@ export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void })
     </Pressable>
   );
 }
+/** Tarjeta pequeña de total (p. ej. valor de lanzamiento o lo que pagaste) con cuánto de la colección cubre. */
+export function ValueStat({ label, amount, sub, a11y }: { label: string; amount: number | null; sub: string; a11y?: string }) {
+  const { c } = useTheme();
+  return (
+    <View accessible accessibilityLabel={a11y ?? `${label}: ${mxn(amount)}. ${sub}`} style={{ flex: 1, padding: 12, borderRadius: radius.control, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, gap: 2 }}>
+      <T v="caption" lines={1}>{label}</T>
+      <T v="price" lines={1}>{mxn(amount)}</T>
+      <T v="caption" lines={1} style={{ fontSize: 12 }}>{sub}</T>
+    </View>
+  );
+}
+
 export function TypeTile({ icon, count, label, on, onPress }: { icon: IconName; count: number; label: string; on: boolean; onPress: () => void }) {
   const { c } = useTheme(); const { t } = useT();
   return (
@@ -535,6 +547,9 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
   const rows: [string, React.ReactNode][] = [];
   if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push([t('price.blNew'), <Price value={it.prices.nuevo?.avg} />], [t('price.blUsed'), <Price value={it.prices.usado?.avg} />]);
   if (m) rows.push(row(t('price.estNew'), m.nuevo), row(t('price.estUsed'), m.usado));
+  const com = (e: { avg: number; count: number } | null | undefined): React.ReactNode => <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e!.avg)}</T><T v="caption">{t('price.communityCount', { n: e!.count })}</T></View>;
+  if (it.community?.nuevo) rows.push([t('price.communityNew'), com(it.community.nuevo)]);
+  if (it.community?.usado) rows.push([t('price.communityUsed'), com(it.community.usado)]);
   if (it.retail) rows.push([t('price.retail'), <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
   if (!rows.length) return <T v="caption">{t('price.none')}</T>;
   return (
@@ -560,7 +575,7 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
           )) : null}
         </View>
       ) : null}
-      <T v="caption" style={{ marginTop: 8 }}>{`${t('price.catalog')}${it.prices.nuevo || it.prices.usado ? t('price.blNote') : ''}${it.retail ? t('price.retailNote') : ''}`}</T>
+      <T v="caption" style={{ marginTop: 8 }}>{`${t('price.catalog')}${it.prices.nuevo || it.prices.usado ? t('price.blNote') : ''}${it.retail ? t('price.retailNote') : ''}${it.community?.nuevo || it.community?.usado ? t('price.communityNote') : ''}`}</T>
     </View>
   );
 }

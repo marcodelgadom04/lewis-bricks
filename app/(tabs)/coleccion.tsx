@@ -6,7 +6,7 @@ import { activeFilters, useCol } from '@/store/ui';
 import { useTheme } from '@/theme/theme';
 import type { Copy } from '@/api/types';
 import { useT } from '@/lib/i18n';
-import { Btn, CheckRow, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ViewToggle, FadeSwap, copySub, displayName, mxn, tap } from '@/components/ui';
+import { Btn, CheckRow, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, Screen, SearchField, Segmented, T, ThemeFolder, TypeTile, ValueStat, ViewToggle, FadeSwap, copySub, displayName, mxn, tap } from '@/components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -59,6 +59,12 @@ export default function Coleccion() {
         <T v="price" style={{ fontSize: 20 }}>{mxn(s?.total ?? 0)}</T><T v="currency">{s?.currency ?? 'MXN'}</T><T v="caption">{s?.pending ? t('col.valuationPending', { n: s.pending }) : t('col.valuationOnlyYou')}</T>
       </View>
       {s?.estimated ? <T v="caption" style={{ marginTop: -8, marginBottom: 14 }}>{t('col.estimated')}</T> : null}
+      {s && (s.sets > 0 || all.length > 0) ? (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: -4, marginBottom: 14 }}>
+          <ValueStat label={t('col.retailValue')} amount={s.retail?.count ? s.retail.total : null} sub={s.retail?.count ? t('col.ofSets', { n: s.retail.count, of: s.retail.of }) : t('col.noData')} />
+          <ValueStat label={t('col.paidValue')} amount={s.paid?.count ? s.paid.total : null} sub={s.paid?.count ? t('col.ofItems', { n: s.paid.count, of: s.paid.of }) : t('col.noData')} />
+        </View>
+      ) : null}
       <Segmented label={t('col.howView')} value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', t('common.all')], ['themes', t('col.themes')]]} />
 
       <FadeSwap swapKey={`${f.mode}|${f.theme}`}>

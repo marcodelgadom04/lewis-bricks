@@ -36,7 +36,7 @@ export default function CopyScreen() {
       </View>
       <SplitLabel icon="privacy" label={t('copy.mine')} />
       <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, paddingBottom: 12 }}>
-        <KV rows={rows} />{cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{t('price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
+        <KV rows={rows} />{cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{t(cp.valuation.source === 'comunidad' ? 'price.communityNotice' : 'price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
       </View>
       {cp.type === 'set' && detail.data?.minifigs.length ? <>
         <SplitLabel icon="fig" label={t('copy.minifigs', { a: cp.minifigsHave?.length ?? 0, b: it.minifigCount })} />
