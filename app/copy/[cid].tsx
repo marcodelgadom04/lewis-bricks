@@ -24,7 +24,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push(['Integridad', cp.integrity === 'incompleto' ? red('Incompleta') : cp.integrity === 'completo' ? 'Completa' : 'Sin revisar'], ['Venía con', cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : 'Suelta']); if (cp.details) rows.push(['Detalles', cp.details]); }
   if (cp.type === 'part') rows.push(['Cantidad', <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push(['Nota', cp.note]);
-  rows.push(['Pagado', cp.paid ? <Price value={cp.paid} /> : '—'], ['Valuación', <Price value={cp.valuation.amount} />], ['Registrado', <T v="code">{cp.addedAt.slice(0, 10)}</T>]);
+  rows.push(['Pagado', cp.paid ? <Price value={cp.paid} /> : '—'], ['Valuación', cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? 'Actualizando precio…' : <Price value={cp.valuation.amount} />], ['Registrado', <T v="code">{cp.addedAt.slice(0, 10)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label="Volver" onPress={() => router.back()} style={{ marginLeft: -8 }} />

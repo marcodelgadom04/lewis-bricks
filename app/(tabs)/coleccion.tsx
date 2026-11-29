@@ -47,7 +47,7 @@ export default function Coleccion() {
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', marginTop: 6, marginBottom: 14 }}>
-        <T v="price" style={{ fontSize: 20 }}>{mxn(s?.total ?? 0)}</T><T v="currency">MXN</T><T v="caption">valuación estimada · solo tú la ves</T>
+        <T v="price" style={{ fontSize: 20 }}>{mxn(s?.total ?? 0)}</T><T v="currency">MXN</T><T v="caption">{s?.pending ? `valuación estimada · ${s.pending} actualizando` : 'valuación estimada · solo tú la ves'}</T>
       </View>
       <Segmented label="Cómo ver tu colección" value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', 'Todo'], ['themes', 'Temas']]} />
 

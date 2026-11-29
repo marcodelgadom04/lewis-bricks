@@ -10,7 +10,9 @@ export const useSearch = (q: string, type: string) => useQuery({
 });
 export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`) });
-export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection') }); };
+export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection'),
+  // Mientras haya precios actualizándose en el servidor, vuelve a pedir la colección cada minuto (no gasta llamadas a BrickLink).
+  refetchInterval: (q) => (q.state.data?.summary.pending ? 60_000 : false) }); };
 export const useCollectors = () => useQuery({ queryKey: ['collectors'], queryFn: () => api<{ items: Collector[] }>('/community/collectors') });
 export const useCollector = (u: string | undefined) => useQuery({ queryKey: ['collector', u], enabled: !!u, queryFn: () => api<{ profile: PublicProfile; items: PublicCopy[] }>(`/community/collectors/${encodeURIComponent(u!)}`) });
 export const usePosts = () => useQuery({ queryKey: ['posts'], queryFn: () => api<{ items: Post[] }>('/community/posts') });

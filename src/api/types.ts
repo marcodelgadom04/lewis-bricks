@@ -11,9 +11,9 @@ export type Copy = {
   cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; addedAt: string;
   presentation?: Presentation; integrity?: Integrity; missing?: string; hasBox?: boolean; hasManual?: boolean; minifigsHave?: string[];
   accessoriesHave?: string[]; fromSetId?: string | null; details?: string; quantity?: number; color?: string;
-  item: Item; valuation: { amount: number | null; source: string | null };
+  item: Item; valuation: { amount: number | null; source: string | null; fetchedAt?: string; status?: 'vigente' | 'actualizando' | 'sin_precio' };
 };
-export type CollectionResponse = { items: Copy[]; summary: { total: number; currency: string; sets: number; minifigs: number; parts: number; priced: number } };
+export type CollectionResponse = { items: Copy[]; summary: { total: number; currency: string; sets: number; minifigs: number; parts: number; priced: number; pending?: number } };
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark'; accent: 'ambar' | 'cobalto' | 'ladrillo' | 'grafito';

@@ -368,11 +368,14 @@ export function copySub(cp: Copy) {
   if (cp.type === 'fig') return `${LBL[cp.condition]} · acc. ${cp.accessoriesHave?.length ?? 0}`;
   return `${LBL[cp.condition]}${cp.presentation ? ' · ' + LBL[cp.presentation] : ''}`;
 }
+/** Valuación de un ejemplar: precio vigente, "Actualizando" mientras el servidor trae el de BrickLink, o "—". */
+export const valuationText = (v: Copy['valuation']) => (v.amount != null ? mxn(v.amount) : v.status === 'actualizando' ? 'Actualizando' : '—');
+
 export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void }) {
   const { c } = useTheme();
   const it = cp.item;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${TYPE_L[cp.type]} ${displayName(it)}, código ${it.code}, valuación ${mxn(cp.valuation.amount)}`} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${TYPE_L[cp.type]} ${displayName(it)}, código ${it.code}, valuación ${valuationText(cp.valuation)}`} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 12, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
       <Photo item={it} size={64} rounded={10} />
       <View style={{ flex: 1, gap: 4 }}>
@@ -383,7 +386,7 @@ export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void })
         {cp.integrity === 'incompleto' && cp.type === 'set' ? <View style={{ flexDirection: 'row', gap: 4 }}><Icon name="alert" size={20} color={c.error} /><T v="caption" color={c.error} style={{ flex: 1 }}>{cp.missing ? `Faltan: ${cp.missing}` : 'Faltantes sin anotar'}</T></View> : null}
         {cp.type === 'fig' && cp.details ? <T v="caption">{cp.details}</T> : null}
       </View>
-      <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(cp.valuation.amount)}</T><T v="caption">valuación</T></View>
+      <View style={{ alignItems: 'flex-end' }}>{cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? <T v="caption">Actualizando</T> : <T v="price">{mxn(cp.valuation.amount)}</T>}<T v="caption">valuación</T></View>
     </Pressable>
   );
 }
