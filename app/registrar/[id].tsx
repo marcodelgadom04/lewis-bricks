@@ -11,7 +11,7 @@ import { Btn, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, 
 export default function Registrar() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter(); const { c } = useTheme(); const ins = useSafeAreaInsets();
-  const item = useItem(id); const col = useCollection(); const add = useAddCopy(); const me = useMe(); const setCol = useCol((s) => s.set);
+  const item = useItem(id); const col = useCollection(); const add = useAddCopy(); const me = useMe(); const resetCol = useCol((s) => s.reset);
   const [condition, setCondition] = useState<Condition | null>(null);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
@@ -64,9 +64,9 @@ export default function Registrar() {
           ) : null}
           {saved.type !== 'part' ? <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label="Compartir" icon="share" style={{ flex: 1 }} onPress={() => router.replace({ pathname: '/publicar', params: { cid: saved.cid } })} />
-            <Btn label="Ahora no" variant="secondary" style={{ flex: 1 }} onPress={() => { setCol({ mode: 'all', theme: null }); router.dismissAll?.(); router.navigate('/coleccion'); }} />
+            <Btn label="Ahora no" variant="secondary" style={{ flex: 1 }} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/coleccion')); }} />
           </View> : null}
-          <Btn label="Ver en mi colección" icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { setCol({ mode: 'all', theme: null }); router.dismissAll?.(); router.navigate('/coleccion'); }} />
+          <Btn label="Ver en mi colección" icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/coleccion')); }} />
           <Btn label="Añadir otro ejemplar" variant="ghost" onPress={() => { setSaved(null); setCondition(null); setPresentation(null); setIntegrity(null); setMissing(''); setNote(''); }} />
         </FormScrollView></View>
       </View>

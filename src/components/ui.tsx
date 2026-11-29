@@ -170,7 +170,8 @@ AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceMotion = v; }).cat
 AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduceMotion = v; });
 export function animateLayout() {
   if (reduceMotion || Platform.OS === 'web') return;
-  LayoutAnimation.configureNext({ duration: 240, create: { type: 'easeInEaseOut', property: 'opacity' }, update: { type: 'spring', springDamping: 0.85 }, delete: { type: 'easeInEaseOut', property: 'opacity' } });
+  // Solo 'update': animar altas/bajas de vistas con LayoutAnimation provoca cierres en la nueva arquitectura (RCTComponentViewRegistry).
+  LayoutAnimation.configureNext({ duration: 240, update: { type: 'spring', springDamping: 0.85 } });
 }
 
 /** Al cambiar `swapKey` (filtro, pestaña, vista) el contenido entra con un fundido y un leve desplazamiento. */

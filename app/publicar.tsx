@@ -44,7 +44,7 @@ export default function Publicar() {
         {pub.error ? <ErrorBox message={(pub.error as Error).message} /> : null}
       </FormScrollView></View>
       <SheetFooter>
-        <Btn label="Publicar" icon="share" loading={pub.isPending} onPress={() => pub.mutate({ copyId: current.cid, note, showState, showValue }, { onSuccess: () => { router.dismissAll?.(); router.navigate({ pathname: '/comunidad', params: { tab: 'feed' } }); } })} />
+        <Btn label="Publicar" icon="share" loading={pub.isPending} onPress={() => pub.mutate({ copyId: current.cid, note, showState, showValue }, { onSuccess: () => { router.dismissAll?.(); requestAnimationFrame(() => router.navigate({ pathname: '/comunidad', params: { tab: 'feed' } })); } })} />
       </SheetFooter>
     </SheetKeyboard>
   );

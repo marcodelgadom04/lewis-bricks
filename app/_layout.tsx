@@ -33,7 +33,7 @@ function Gate() {
 function Nav() {
   const { c, mode } = useTheme();
   const seg = useSegments();
-  const authScreen = seg[0] === 'login' || seg[0] === 'recuperar'; // siempre oscuras
+  const authScreen = seg[0] === 'login' || seg[0] === 'recuperar' || seg[0] === 'camara'; // pantallas siempre oscuras
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.bg).catch(() => {}); }, [c.bg]);
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetAllowedDetents: [SHEET_DETENT], sheetCornerRadius: 28, headerShown: false, contentStyle: { backgroundColor: c.surface } };
   return (

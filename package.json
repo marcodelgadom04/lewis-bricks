@@ -52,5 +52,12 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "typescript": "^7.0.2"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
   }
 }

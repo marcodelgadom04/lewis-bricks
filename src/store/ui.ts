@@ -6,12 +6,14 @@ export type Sort = 'recent' | 'name' | 'value' | 'code' | 'year';
 export type ColState = {
   view: 'grid' | 'list'; mode: 'all' | 'themes'; theme: string | null; type: 'all' | ItemType; search: string;
   condition: 'all' | Condition; presentation: 'all' | Presentation; integrity: 'all' | Integrity; sort: Sort;
-  set: (p: Partial<ColState>) => void; clear: () => void;
+  set: (p: Partial<ColState>) => void; reset: (p: Partial<ColState>) => void; clear: () => void;
 };
 export const useCol = create<ColState>((set) => ({
   view: 'grid', mode: 'all', theme: null, type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all', sort: 'recent',
   // Cambios de filtro/vista animan el reacomodo de tarjetas; escribir en la búsqueda no.
   set: (p) => { if (!('search' in p)) animateLayout(); set(p); },
+  /** Cambia filtros sin animar (para usar justo antes de navegar o cerrar hojas). */
+  reset: (p) => set(p),
   clear: () => { animateLayout(); set({ type: 'all', search: '', condition: 'all', presentation: 'all', integrity: 'all' }); },
 }));
 export const activeFilters = (s: ColState) => (['condition', 'presentation', 'integrity'] as const).filter((k) => s[k] !== 'all').length;
