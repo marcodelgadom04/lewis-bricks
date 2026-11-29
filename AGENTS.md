@@ -28,7 +28,8 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 ## 3. Navegación
 
-- **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`, barra flotante de vidrio). No agregar pestañas.
+- **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
+- **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
 - **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
 - **Cámara**: `fullScreenModal`, siempre oscura. Permite tomar foto o elegir de la galería (`expo-image-picker`). Toda foto se reduce a 1024 px JPG antes de enviarla y se identifica en el backend (`/recognize`). La app nunca llama a OpenAI ni guarda llaves.

@@ -44,7 +44,7 @@ export function Glass({ style, children, radius: r = 32, scheme }: { style?: Vie
   const translucent = !reduceTransparency;
   const web: any = Platform.OS === 'web' && translucent ? { backdropFilter: 'blur(22px) saturate(1.7)', WebkitBackdropFilter: 'blur(22px) saturate(1.7)' } : null;
   return (
-    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: translucent ? (mode === 'dark' ? 'rgba(36,40,44,0.86)' : 'rgba(255,255,255,0.80)') : (mode === 'dark' ? '#191C1F' : c.surface),
+    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: translucent ? (mode === 'dark' ? (Platform.OS === 'android' ? 'rgba(36,40,44,0.94)' : 'rgba(36,40,44,0.86)') : (Platform.OS === 'android' ? 'rgba(255,255,255,0.93)' : 'rgba(255,255,255,0.80)')) : (mode === 'dark' ? '#191C1F' : c.surface),
       borderWidth: StyleSheet.hairlineWidth, borderColor: mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(18,20,22,0.10)' }, web, style]}>
       {translucent && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)' }} />}
       {children}
