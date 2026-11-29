@@ -156,7 +156,7 @@ const es = {
   'login.orEmail': 'o entra con tu correo',
   'login.registerEmail': 'Crear cuenta con correo',
   'login.forgot': '¿Olvidaste tu contraseña?',
-  'login.legal': 'LEGO® es una marca del Grupo LEGO, que no patrocina, autoriza ni respalda esta app.',
+  'login.legal': 'App independiente. No está afiliada, patrocinada ni autorizada por los fabricantes de los productos que muestra.',
 
   // Recuperar contraseña
   'rec.title': 'Recuperar contraseña',
@@ -304,7 +304,7 @@ const es = {
   'prof.export': 'Exportar colección',
   'prof.account': 'Cuenta',
   'prof.logout': 'Cerrar sesión',
-  'prof.legal': 'Lewis Bricks {v} · LEGO® es una marca del Grupo LEGO, que no patrocina, autoriza ni respalda esta app.',
+  'prof.legal': 'Lewis Bricks {v} · App independiente. No está afiliada, patrocinada ni autorizada por los fabricantes de los productos que muestra. Las marcas y nombres de productos pertenecen a sus dueños.',
   'prof.estimates': 'Los valores de la app son estimaciones, no precios oficiales. Pueden variar y no son una oferta de compra o venta.',
 
   // Ficha del catálogo
@@ -582,7 +582,7 @@ const en: Record<TKey, string> = {
   'login.orEmail': 'or sign in with your email',
   'login.registerEmail': 'Create account with email',
   'login.forgot': 'Forgot your password?',
-  'login.legal': 'LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.',
+  'login.legal': 'Independent app. Not affiliated with, sponsored or authorized by the makers of the products it shows.',
 
   'rec.title': 'Reset password',
   'rec.intro': 'We’ll send a 6-digit code to your email.',
@@ -722,7 +722,7 @@ const en: Record<TKey, string> = {
   'prof.export': 'Export collection',
   'prof.account': 'Account',
   'prof.logout': 'Sign out',
-  'prof.legal': 'Lewis Bricks {v} · LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.',
+  'prof.legal': 'Lewis Bricks {v} · Independent app. Not affiliated with, sponsored or authorized by the makers of the products it shows. Trademarks and product names belong to their owners.',
   'prof.estimates': 'Values in the app are estimates, not official prices. They may vary and are not an offer to buy or sell.',
 
   'item.inCollectionOf': 'In {name}’s collection',

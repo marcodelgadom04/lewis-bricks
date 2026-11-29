@@ -106,6 +106,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 - Ícono: las iniciales **LB** hechas con bloques vistos desde arriba (L ámbar, B papel, fondo tinta). Fuente: `design/brand/brand.py`.
 - Regenerar: `cd design/brand && python3 brand.py svg && ./render.sh`, copiar `png/` a `assets/` y reconstruir la app nativa (el ícono de inicio solo cambia con un build).
 - Prohibido usar el nombre o logotipo de LEGO, el rojo de su marca, la silueta de minifigura o letras en los studs.
+- La palabra LEGO no aparece en la interfaz: el aviso legal es neutro ("App independiente. No está afiliada… a los fabricantes"). Única excepción: el aviso literal de BrickLink, y solo si el servidor usa BrickLink.
 
 ## 11. Idiomas (`src/lib/i18n.ts`)
 
