@@ -5,7 +5,7 @@ import type { AdminUser, CollectionResponse, Collector, Copy, Item, ItemDetail, 
 import { useAuth } from '@/store/auth';
 
 /** Qué servicios tiene configurados el servidor (sin datos privados). Se usa para mostrar avisos legales que aplican. */
-export const useServerInfo = () => useQuery({ queryKey: ['health'], queryFn: () => api<{ bricklink: boolean }>('/health'), staleTime: 3600_000 });
+export const useServerInfo = () => useQuery({ queryKey: ['health'], queryFn: () => api<{ bricklink: boolean; market?: { configured: boolean } }>('/health'), staleTime: 3600_000 });
 export const useMe = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['me'], queryFn: () => api<User>('/me'), enabled: !!token }); };
 export const useSearch = (q: string, type: string) => useQuery({
   queryKey: ['search', q, type], enabled: q.trim().length > 0, placeholderData: keepPreviousData,

@@ -95,7 +95,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 ## 9. Datos y API
 
 - Todo pasa por `src/api/client.ts` + hooks de TanStack Query en `src/api/hooks.ts`.
-- Precios: los da el backend ya convertidos a la moneda del usuario (MXN o USD, ajuste en Perfil; `client.ts` manda `X-Currency`). Fuente: BrickLink si hay llaves; si no, el catálogo propio de estimaciones con IA.
+- Precios: los da el backend ya convertidos a la moneda del usuario (MXN o USD, ajuste en Perfil; `client.ts` manda `X-Currency`). Fuente: BrickLink si hay llaves; el catálogo propio de estimaciones con IA está apagado por defecto (riesgo legal). Sin fuente, la app muestra "Sin valor de referencia" y en Perfil "Fuente de precios: Ninguna por ahora".
 - **Toda estimación lleva el aviso de que no es oficial** (clave `price.estimateNotice` / `estimateNotice()`, "Valuación estimada", "Estimado, no oficial"). En el detalle se usa `PriceReference` (rango, fecha y fuentes). Nunca muestres una estimación sin su aviso.
 - Formato de dinero: `mxn()` (usa la moneda elegida). No uses `Intl` con `currencyDisplay`: Hermes lo ignora.
 - Aviso legal de BrickLink en Perfil: es obligatorio **solo cuando el servidor usa BrickLink** (`useServerInfo().data.bricklink`). No lo muestres si no hay llaves: diría algo falso.
