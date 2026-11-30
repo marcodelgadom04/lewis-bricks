@@ -1,11 +1,11 @@
-import { monthText, purchaseAmount, registeredDate } from '@/lib/copyDisplay';
+import { purchaseAmount, registeredDate } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useDeleteCopy, useUpdateCopy, useItem } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Btn, Field, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel } from '@/components/ui';
+import { Btn, Field, monthLabel, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 
 export default function CopyScreen() {
@@ -34,7 +34,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push([t('fil.integrity'), cp.integrity === 'incompleto' ? red(lbl('fig.incompleto')) : cp.integrity === 'completo' ? lbl('fig.completo') : lbl('sin revisar')], [t('copy.cameWith'), cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : t('copy.loose')]); if (cp.details) rows.push([t('copy.details'), cp.details]); }
   if (cp.type === 'part') rows.push([t('copy.quantity'), <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push([t('copy.note'), cp.note]);
-  rows.push([t('copy.paid'), cp.paid != null ? <T v="code">{cp.paid.toLocaleString(undefined, { maximumFractionDigits: 2 })} {cp.paidCurrency ?? getCurrency()}</T> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), cp.purchasedAt ? <T v="code">{monthText(cp.purchasedAt)}</T> : t('copy.paidMissing')], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
+  rows.push([t('copy.paid'), cp.paid != null ? <T v="code">{cp.paid.toLocaleString(undefined, { maximumFractionDigits: 2 })} {cp.paidCurrency ?? getCurrency()}</T> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), <T style={{ fontWeight: '500', textTransform: 'capitalize' }}>{monthLabel(cp.purchasedAt)}</T>], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, Share, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useCollection, useMe, useServerInfo, useUpdateSettings } from '@/api/hooks';
@@ -7,23 +7,22 @@ import { API_URL, api } from '@/api/client';
 import { useAuth } from '@/store/auth';
 import { useTheme } from '@/theme/theme';
 import { accents, type Accent } from '@/theme/tokens';
-import { Avatar, Btn, Group, Icon, Loading, Row, Screen, Segmented, SwitchRow, T, tap } from '@/components/ui';
+import { Avatar, Btn, Group, Icon, Loading, Row, Screen, Segmented, SwitchRow, T, tap, ConfirmModal } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 
 export default function Perfil() {
   const { c, mode } = useTheme(); const router = useRouter(); const { t } = useT();
   const me = useMe(); const server = useServerInfo(); const col = useCollection(); const upd = useUpdateSettings(); const logout = useAuth((s) => s.logout);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // Eliminar cuenta (lo exigen las tiendas): confirmación en un modal centrado; al confirmar se borra en el servidor y se cierra sesión.
+  const [confirmDelete, setConfirmDelete] = useState(false); const [deleting, setDeleting] = useState(false); const [deleteErr, setDeleteErr] = useState('');
   if (!me.data) return <Screen><Loading /></Screen>;
   const removeAccount = async () => {
-    try { await api('/me', { method: 'DELETE' }); await out(); }
-    catch (e) { Alert.alert(t('prof.deleteFail'), (e as Error).message); }
+    setDeleting(true); setDeleteErr('');
+    try { await api('/me', { method: 'DELETE' }); setConfirmDelete(false); await out(); }
+    catch (e) { setDeleteErr(`${t('prof.deleteFail')}: ${(e as Error).message}`); }
+    finally { setDeleting(false); }
   };
-  // En iOS/Android se usa la alerta nativa: nunca queda tapada por la barra de pestañas.
-  const askDelete = () => Platform.OS === 'web' ? setConfirmDelete(true) : Alert.alert(
-    t('prof.deleteQ'), t('prof.deleteBody'),
-    [{ text: t('common.cancel'), style: 'cancel' }, { text: t('prof.deleteBtn'), style: 'destructive', onPress: removeAccount }],
-  );
+  const askDelete = () => { setDeleteErr(''); setConfirmDelete(true); };
   const u = me.data; const s = u.settings; const n = s.notifications; const p = s.privacy; const sum = col.data?.summary;
   const out = () => logout();
   return (
@@ -98,14 +97,8 @@ export default function Perfil() {
         <Row icon="logout" label={t('prof.logout')} onPress={out} />
         <Row icon="trash" label={t('prof.deleteBtn')} danger onPress={askDelete} />
       </Group>
-      {confirmDelete ? (
-        <View accessibilityRole="alert" style={{ marginTop: 12, backgroundColor: c.errorBg, borderRadius: 14, padding: 14, gap: 10 }}>
-          <T color={c.error} style={{ fontWeight: '600' }}>{t('prof.deleteQ')}</T>
-          <T v="caption" color={c.error}>{t('prof.deleteBody')}</T>
-          <Btn label={t('prof.deleteBtn')} variant="danger" icon="trash" onPress={removeAccount} />
-          <Btn label={t('common.cancel')} variant="ghost" onPress={() => setConfirmDelete(false)} />
-        </View>
-      ) : null}
+      <ConfirmModal visible={confirmDelete} destructive title={t('prof.deleteQ')} body={t('prof.deleteBody')} confirmLabel={t('prof.deleteBtn')}
+        loading={deleting} error={deleteErr} onConfirm={removeAccount} onCancel={() => setConfirmDelete(false)} />
       <T v="caption" center style={{ marginTop: 22 }}>{t('prof.legal', { v: Constants.expoConfig?.version ?? '' })}</T>
       <T v="caption" center style={{ marginTop: 6 }}>{t('prof.estimates')}</T>
       {/* Aviso obligatorio de los términos del API de BrickLink (texto literal): solo si el servidor usa BrickLink. */}

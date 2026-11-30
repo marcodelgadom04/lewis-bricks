@@ -33,7 +33,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 - **Editar un ejemplar**: `registrar/[id]?cid=…` reutiliza el formulario de registro precargado (PATCH). En la ficha (`copy/[cid]`): "Lo abrí y lo armé" (sellado → armado y usado), Editar, "Lo vendí" (hoja `vender/[cid]`, precio opcional), Eliminar con confirmación (`confirmAction`). Lo vendido sale de totales y queda en el chip Vendidos; se puede regresar a la colección.
 - **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.
 - **Login sin scroll** en iPhone: ícono 60, título `title`, `Field tight`. Si agregas algo al login, verifica que siga cabiendo.
-- **Eliminar cuenta** (Perfil → Cuenta): obligatorio por las tiendas. `DELETE /me` borra la cuenta y en cascada colección, publicaciones e identidades; luego cierra sesión.
+- **Eliminar cuenta** (Perfil → Cuenta): obligatorio por las tiendas. Confirmación en `ConfirmModal` (nunca un aviso al final de la pantalla). `DELETE /me` borra la cuenta y en cascada colección, publicaciones e identidades; luego cierra sesión.
 - **Bienvenida** (`app/bienvenida.tsx`, siempre oscura): la primera vez que alguien entra o se registra (`settings.onboarded = false`) elige idioma (es/en) y moneda (MXN/USD). `Gate` en `app/_layout.tsx` la muestra y no deja seguir hasta guardar. Sus textos cambian al idioma que se va eligiendo (`tr(idioma, clave)`); al guardar, toda la app cambia de idioma.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
 - **Hojas** (`presentation: 'formSheet'`, alto `SHEET_DETENT`): `registrar/[id]`, `filtros`, `publicar`, `editar-perfil`. Se declaran en `app/_layout.tsx` con el objeto `sheet`.
@@ -66,6 +66,8 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 | `ValueStat` | Tarjeta de total en Colección | Valor de lanzamiento y Lo que pagaste, con cuánto cubre ("1 de 2 sets") |
 | `PriceReference` | Valor de referencia del detalle | BrickLink, estimación nuevo/usado con rango, lanzamiento convertido, aviso, fecha y fuentes |
 | `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
+| `ConfirmModal` | Modal centrado para confirmar algo que no se deshace (eliminar cuenta) | `destructive`, `loading`, `error`. Igual en iOS, Android y web |
+| `MonthField` / `monthLabel()` | Mes y año (fecha de compra) | Botón que abre una hoja inferior con año ‹ › y 12 meses; sin meses futuros; "No lo sé" = null. Nunca un campo de texto para fechas |
 | `confirmAction()` | Confirmar acciones destructivas o importantes | `Alert` nativo; en web `window.confirm` (Alert con botones no hace nada en web) |
 | `animateLayout()` | Anima el reacomodo de tarjetas | Llamarlo justo antes de cambiar un filtro (el store `useCol` ya lo hace) |
 
@@ -102,7 +104,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 - Todo pasa por `src/api/client.ts` + hooks de TanStack Query en `src/api/hooks.ts`.
 - Precios: los da el backend ya convertidos a la moneda del usuario (MXN o USD, ajuste en Perfil; `client.ts` manda `X-Currency`). Fuente: BrickLink si hay llaves; el catálogo propio de estimaciones con IA está apagado por defecto (riesgo legal). Sin fuente, la app muestra "Sin valor de referencia" y en Perfil "Fuente de precios: Ninguna por ahora".
-- **Estimado propio de Lewis Bricks** (`estimate` en el detalle, `source: 'estimado_propio'` en la valuación): lanzamiento + lo que pagaron y vendieron los usuarios, lo reciente pesa más. Aviso `price.ownNotice`. Al registrar y editar se pide "¿Cuándo lo compraste?" (MM/AAAA, opcional; `purchaseMonth()` en `src/lib/copyDisplay.ts`).
+- **Estimado propio de Lewis Bricks** (`estimate` en el detalle, `source: 'estimado_propio'` en la valuación): lanzamiento + lo que pagaron y vendieron los usuarios, lo reciente pesa más. Aviso `price.ownNotice`. Al registrar se pide "¿Cuándo lo compraste?" con `MonthField`: por defecto el mes actual (al editar, el guardado o el de registro).
 - **Toda estimación lleva el aviso de que no es oficial** (clave `price.estimateNotice` / `estimateNotice()`, "Valuación estimada", "Estimado, no oficial"). En el detalle se usa `PriceReference` (rango, fecha y fuentes). Nunca muestres una estimación sin su aviso.
 - Formato de dinero: `mxn()` (usa la moneda elegida). No uses `Intl` con `currencyDisplay`: Hermes lo ignora.
 - Aviso legal de BrickLink en Perfil: es obligatorio **solo cuando el servidor usa BrickLink** (`useServerInfo().data.bricklink`). No lo muestres si no hay llaves: diría algo falso.

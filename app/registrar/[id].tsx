@@ -1,4 +1,4 @@
-import { maskMonth, monthText, purchaseAmount, purchaseMonth } from '@/lib/copyDisplay';
+import { purchaseAmount } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/theme';
 import type { Condition, Copy, Integrity, Presentation } from '@/api/types';
 import { useCol } from '@/store/ui';
 import { useT } from '@/lib/i18n';
-import { Btn, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
+import { Btn, MonthField, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
 
 export default function Registrar() {
   // Con cid edita un ejemplar existente (mismo formulario, precargado); sin cid registra uno nuevo.
@@ -20,7 +20,8 @@ export default function Registrar() {
   const prefilled = useRef(false);
   const [paidText, setPaidText] = useState('');
   const paid = purchaseAmount(paidText);
-  const [monthTxt, setMonthTxt] = useState(''); const bought = purchaseMonth(monthTxt);
+  // Mes de compra: por defecto el actual (se cambia con el botón); null = no lo sabe.
+  const [bought, setBought] = useState<string | null>(() => new Date().toISOString().slice(0, 7));
   const [condition, setCondition] = useState<Condition | null>(null);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
@@ -35,7 +36,7 @@ export default function Registrar() {
     setCondition(editing.condition); setPresentation(editing.presentation ?? null); setIntegrity(editing.integrity ?? null);
     setMissing(editing.missing ?? ''); setNote(editing.note ?? ''); setDetails(editing.details ?? '');
     setBox(editing.hasBox ?? true); setManual(editing.hasManual ?? true); setFigs(editing.minifigsHave ?? []); setAcc(editing.accessoriesHave ?? []);
-    setFromSet(editing.fromSetId ?? null); setQty(editing.quantity ?? 1); setMonthTxt(monthText(editing.purchasedAt));
+    setFromSet(editing.fromSetId ?? null); setQty(editing.quantity ?? 1); setBought(editing.purchasedAt ?? editing.addedAt.slice(0, 7));
     // "Pagado" solo se precarga si está en la moneda actual (si no, se dejaría convertido con decimales).
     setPaidText(editing.paid != null && (!editing.paidCurrency || editing.paidCurrency === getCurrency()) ? String(editing.paid) : '');
   }, [editing]);
@@ -47,7 +48,7 @@ export default function Registrar() {
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   const save = () => {
-    if (!ready || paid === undefined || bought === undefined) { setErr(true); return; }
+    if (!ready || paid === undefined) { setErr(true); return; }
     if (editing) {
       const paidChanged = paidText.trim() !== (editing.paid != null && (!editing.paidCurrency || editing.paidCurrency === getCurrency()) ? String(editing.paid) : '');
       const common = { condition: condition!, note, purchasedAt: bought, ...(paidChanged ? { paid } : {}) };
@@ -137,8 +138,7 @@ export default function Registrar() {
         {it.type === 'part' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}><View><T v="label">{t('copy.quantity')}</T><T v="caption">{it.color ?? ''}</T></View><Stepper value={qty} min={1} max={9999} onChange={setQty} label={t('copy.quantity')} /></View> : null}
         <Field label={t('copy.paidInput', { currency: getCurrency() })} value={paidText} onChange={setPaidText} keyboardType="decimal-pad" />
         {paid === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
-        <Field label={t('reg.boughtWhen')} value={monthTxt} onChange={(s) => setMonthTxt(maskMonth(s))} placeholder={t('reg.boughtPh')} keyboardType="number-pad" maxLength={7} hint={t('reg.boughtHint')} />
-        {bought === undefined ? <ErrorBox message={t('reg.boughtInvalid')} /> : null}
+        <MonthField label={t('reg.boughtWhen')} value={bought} onChange={setBought} hint={t('reg.boughtHint')} />
         <Field label={t('reg.notePrivate')} value={note} onChange={setNote} placeholder={t('reg.notePh')} maxLength={500} />
         {add.error || upd.error ? <ErrorBox message={((add.error || upd.error) as Error).message} /> : null}
       </FormScrollView></View>

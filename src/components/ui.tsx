@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Easing, Keyboard, Linking, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Modal, Easing, Keyboard, Linking, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
@@ -705,4 +705,90 @@ export function SheetFooter({ children, style }: { children: React.ReactNode; st
   const { c } = useTheme(); const ins = useSafeAreaInsets(); const kb = useKeyboardVisible();
   if (kb) return null;
   return <View style={[{ padding: 16, paddingBottom: Math.max(ins.bottom, 16), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }, style]}>{children}</View>;
+}
+
+/**
+ * Confirmación en un modal centrado (igual en iOS, Android y web): título, explicación y dos botones.
+ * Para acciones que no se pueden deshacer (eliminar cuenta). Mientras `loading`, no se puede cerrar.
+ */
+export function ConfirmModal({ visible, title, body, confirmLabel, onConfirm, onCancel, destructive, loading, error }: { visible: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void; destructive?: boolean; loading?: boolean; error?: string }) {
+  const { c } = useTheme(); const { t } = useT();
+  return (
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => { if (!loading) onCancel(); }}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={() => { if (!loading) onCancel(); }} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} />
+        <View accessibilityViewIsModal accessibilityRole="alert" style={{ backgroundColor: c.surface, borderRadius: radius.sheet, padding: 20, gap: 10, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
+          {destructive ? <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.errorBg, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" color={c.error} /></View> : null}
+          <T v="headline" accessibilityRole="header">{title}</T>
+          <T v="callout" color={c.text2}>{body}</T>
+          {error ? <ErrorBox message={error} /> : null}
+          <View style={{ gap: 8, marginTop: 8 }}>
+            <Btn label={confirmLabel} variant={destructive ? 'danger' : 'primary'} icon={destructive ? 'trash' : undefined} loading={loading} onPress={onConfirm} />
+            <Btn label={t('common.cancel')} variant="secondary" disabled={loading} onPress={onCancel} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const ym = (d = new Date()) => d.toISOString().slice(0, 7);
+/** "AAAA-MM" → "marzo 2026" (nombres de mes del idioma de la app). */
+export function monthLabel(v: string | null | undefined) {
+  if (!v) return t('month.unknown');
+  const names = t('month.long').split(',');
+  return `${names[Number(v.slice(5, 7)) - 1]} ${v.slice(0, 4)}`;
+}
+
+/**
+ * Campo de mes y año: un botón que abre una hoja inferior con el año (‹ ›) y los 12 meses.
+ * No permite meses futuros. "No lo sé" deja la fecha vacía (null).
+ */
+export function MonthField({ label, value, onChange, hint }: { label: string; value: string | null; onChange: (v: string | null) => void; hint?: string }) {
+  const { c } = useTheme(); const { t } = useT(); const ins = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const now = ym(); const maxYear = Number(now.slice(0, 4));
+  const [year, setYear] = useState(Number((value ?? now).slice(0, 4)));
+  const short = t('month.short').split(',');
+  const pick = (m: number) => { onChange(`${year}-${String(m).padStart(2, '0')}`); setOpen(false); };
+  return (
+    <View style={{ marginTop: 18, gap: 6 }}>
+      <T v="label">{label}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${monthLabel(value)}`} accessibilityHint={t('month.change')} onPress={() => { tap(); setYear(Number((value ?? now).slice(0, 4))); setOpen(true); }}
+        style={({ pressed }) => ({ minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <T style={{ fontWeight: '500', textTransform: 'capitalize' }} color={value ? c.text : c.text2}>{monthLabel(value)}</T>
+        <T v="callout" color={c.text} style={{ fontWeight: '600', textDecorationLine: 'underline' }}>{t('month.change')}</T>
+      </Pressable>
+      {hint ? <T v="caption">{hint}</T> : null}
+      <Modal visible={open} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setOpen(false)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
+          <View accessibilityViewIsModal style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: Math.max(ins.bottom, 16), gap: 14 }}>
+            <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: c.border }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <T v="headline" accessibilityRole="header">{label}</T>
+              <IconBtn name="close" label={t('common.close')} onPress={() => setOpen(false)} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+              <IconBtn name="back" label={t('month.prevYear')} onPress={() => setYear((y) => Math.max(1949, y - 1))} />
+              <T v="price" style={{ fontSize: 22, minWidth: 72, textAlign: 'center' }} accessibilityLiveRegion="polite">{year}</T>
+              <View style={{ opacity: year >= maxYear ? 0.3 : 1 }}><IconBtn name="chev" label={t('month.nextYear')} onPress={() => setYear((y) => Math.min(maxYear, y + 1))} /></View>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {short.map((name, i) => {
+                const v = `${year}-${String(i + 1).padStart(2, '0')}`; const future = v > now; const on = v === value;
+                return (
+                  <Pressable key={i} disabled={future} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: future }} accessibilityLabel={monthLabel(v)} onPress={() => { tap(); pick(i + 1); }}
+                    style={{ width: '23%', flexGrow: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : c.bg, alignItems: 'center', justifyContent: 'center', opacity: future ? 0.3 : 1 }}>
+                    <T v="callout" color={on ? c.selFg : c.text} style={{ fontWeight: '600', textTransform: 'capitalize' }}>{name}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Btn label={t('month.unknownBtn')} variant="ghost" onPress={() => { onChange(null); setOpen(false); }} />
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
 }
