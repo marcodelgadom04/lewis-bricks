@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Keyboard, Linking, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, Keyboard, Linking, KeyboardAvoidingView, LayoutAnimation, AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextStyle, type ViewStyle, type PressableProps, type ScrollViewProps } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
@@ -195,6 +195,11 @@ export function ViewToggle({ value, onChange }: { value: 'grid' | 'list'; onChan
 let reduceMotion = false;
 AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceMotion = v; }).catch(() => {});
 AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduceMotion = v; });
+/** Confirmación nativa (Alert) para acciones importantes; en web usa window.confirm porque Alert con botones no hace nada ahí. */
+export function confirmAction(title: string, body: string, yes: string, onYes: () => void, opts: { destructive?: boolean } = {}) {
+  if (Platform.OS === 'web') { if (globalThis.confirm?.(`${title}\n\n${body}`)) onYes(); return; }
+  Alert.alert(title, body, [{ text: t('common.cancel'), style: 'cancel' }, { text: yes, style: opts.destructive ? 'destructive' : 'default', onPress: onYes }]);
+}
 export function animateLayout() {
   if (reduceMotion || Platform.OS === 'web') return;
   // Solo 'update': animar altas/bajas de vistas con LayoutAnimation provoca cierres en la nueva arquitectura (RCTComponentViewRegistry).
@@ -290,7 +295,7 @@ export function Avatar({ name, color, size = 40 }: { name: string; color: string
   const ini = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontFamily: 'Sora_600SemiBold', fontSize: size * 0.36 }}>{ini}</Text></View>;
 }
-export function SearchField({ value, onChange, placeholder, onCamera, autoFocus, compact }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; autoFocus?: boolean; compact?: boolean }) {
+export function SearchField({ value, onChange, placeholder, onCamera, autoFocus, compact, onFocus, onBlur, inputRef }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; autoFocus?: boolean; compact?: boolean; onFocus?: () => void; onBlur?: () => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> }) {
   const { c } = useTheme(); const { t } = useT();
   const [focus, setFocus] = React.useState(false);
   const h = compact ? MIN_TOUCH : 52;
@@ -298,8 +303,8 @@ export function SearchField({ value, onChange, placeholder, onCamera, autoFocus,
     <View style={{ flexDirection: 'row', gap: 8, flex: compact ? 1 : undefined }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: h, paddingLeft: 14, paddingRight: 4, borderRadius: compact && Platform.OS === 'android' ? 24 : compact ? 12 : 14, backgroundColor: c.surface, borderWidth: 1, borderColor: focus ? c.text : c.border }}>
         <Icon name="search" size={compact ? 20 : 24} color={c.text2} />
-        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-          onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} accessibilityLabel={placeholder}
+        <TextInput ref={inputRef} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+          onFocus={() => { setFocus(true); onFocus?.(); }} onBlur={() => { setFocus(false); onBlur?.(); }} accessibilityLabel={placeholder}
           style={{ flex: 1, minHeight: h - 4, color: c.text, fontFamily: 'IBMPlexSans_500Medium', fontSize: compact ? 15 : 17, outlineStyle: 'none' } as any} />
         {value ? <IconBtn name="close" size={20} label={t('ui.clearSearch')} onPress={() => onChange('')} /> : null}
       </View>
@@ -444,12 +449,12 @@ export function ThemeFolder({ theme, items, total, onPress }: { theme: string; i
     </Pressable>
   );
 }
-export function CheckRow({ item, title, sub, on, onPress, readOnly }: { item: Item | null; title: string; sub: string; on: boolean; onPress?: () => void; readOnly?: boolean }) {
+export function CheckRow({ item, title, sub, on, onPress, readOnly, right }: { item: Item | null; title: string; sub: string; on: boolean; onPress?: () => void; readOnly?: boolean; right?: React.ReactNode }) {
   const { c } = useTheme(); const { t } = useT();
   const content = <>
     <View style={{ opacity: on || readOnly ? 1 : 0.45 }}>{item ? <Photo item={item} size={48} rounded={9} /> : <View style={{ width: 48, height: 48, borderRadius: 9, backgroundColor: c.photoBg }} />}</View>
     <View style={{ flex: 1 }}><T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T><T v="caption" lines={1}>{sub}</T></View>
-    {readOnly ? <T v="caption" color={on ? c.success : c.error} style={{ fontWeight: '600' }}>{on ? t('ui.haveIt') : t('ui.missingOne')}</T>
+    {right !== undefined ? right : readOnly ? <T v="caption" color={on ? c.success : c.error} style={{ fontWeight: '600' }}>{on ? t('ui.haveIt') : t('ui.missingOne')}</T>
       : <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: on ? c.selBg : c.border, backgroundColor: on ? c.selBg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={20} color={c.selFg} /> : null}</View>}
   </>;
   const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 60, padding: 6, paddingRight: 10, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: readOnly ? c.surface : c.bg, marginBottom: 6 };
@@ -584,7 +589,7 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   const { c } = useTheme();
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
-export function Field({ label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
+export function Field({ testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
   const { c } = useTheme(); const { t } = useT(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
   const form = React.useContext(FormScroll); const box = useRef<any>(null);
   const revealOnFocus = () => {
@@ -592,7 +597,7 @@ export function Field({ label, value, onChange, placeholder, multiline, hint, se
     // Cuando el teclado ya está arriba, mide campo y teclado en coordenadas de ventana y desplaza lo necesario.
     // Dos pasadas: la hoja iOS crece y el espacio del teclado se agrega mientras anima.
     const pass = () => {
-      const kb = Keyboard.metrics(); if (!kb) return;
+      const kb = typeof Keyboard.metrics === 'function' ? Keyboard.metrics() : undefined; if (!kb) return; // en web no existe
       box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
         const overlap = y + h + 16 - kb.screenY;
         if (overlap > 0) form.ref.current?.scrollTo({ y: form.offset.current + overlap, animated: true });
@@ -604,7 +609,7 @@ export function Field({ label, value, onChange, placeholder, multiline, hint, se
     <View ref={box} collapsable={false} style={{ marginTop: 18, gap: 6 }}>
       <T v="label">{label}</T>
       <View>
-        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure && !show} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
+        <TextInput testID={testID} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure && !show} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
           autoCorrect={secure ? false : undefined} textContentType={secure ? 'password' : undefined}
           onFocus={() => { setF(true); revealOnFocus(); }} onBlur={() => setF(false)} accessibilityLabel={label}
           style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingLeft: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />

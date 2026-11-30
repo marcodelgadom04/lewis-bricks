@@ -28,11 +28,17 @@ function Camara() {
   const [res, setRes] = useState<Recognition['items']>([]);
   const [pick, setPick] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState('');
+  const [cameraReady, setCameraReady] = useState(false);
   const [camError, setCamError] = useState(false);
 
-  const manual = () => router.replace('/');
+  const manual = () => {
+    const candidate = res[0];
+    router.replace({ pathname: '/explorar', params: { scanQuery: candidate?.externalId || candidate?.name || '' } });
+  };
   /** Reduce a 1024 px JPEG (también convierte HEIC) y lo manda a identificar. */
   const analyze = async (uri: string) => {
+    setShot(uri);
+    setRes([]);
     setStatus('analyzing');
     try {
       const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
@@ -40,12 +46,12 @@ function Camara() {
       if (!small.base64) throw new Error(t('cam.prepFail'));
       const r = await recognizePhoto(small.base64, kind);
       const withMatch = r.items.filter((i) => i.match);
-      if (!withMatch.length) { setStatus('nomatch'); return; }
-      setRes(withMatch); setPick(withMatch[0].match!.id); setStatus('results');
+      if (!withMatch.length) { setRes(r.items); setStatus('nomatch'); return; }
+      setRes(withMatch); setPick(null); setStatus('results');
     } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
   };
   const capture = async () => {
-    if (!cam.current) return;
+    if (!cam.current || !cameraReady) { setErrMsg(t('cam.prepFail')); setStatus('error'); return; }
     tap();
     try {
       const p = await cam.current.takePictureAsync({ quality: 0.8, skipProcessing: Platform.OS === 'android' });
@@ -54,10 +60,12 @@ function Camara() {
   };
   const fromGallery = async () => {
     tap();
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsEditing: false });
-    if (!r.canceled && r.assets[0]?.uri) await analyze(r.assets[0].uri);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsEditing: false });
+      if (!r.canceled && r.assets[0]?.uri) await analyze(r.assets[0].uri);
+    } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
   };
-  const retake = () => { setShot(null); setRes([]); setPick(null); setStatus('live'); };
+  const retake = () => { if (shot) setCameraReady(false); setShot(null); setRes([]); setPick(null); setStatus('live'); };
 
   const top = (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -87,7 +95,7 @@ function Camara() {
   else if (!shot && camError) body = <View style={{ flex: 1 }}>{stateCard('nocam', t('cam.unavailable'), t('cam.unavailableBody'), <Btn label={t('common.retry')} icon="retry" onPress={() => setCamError(false)} />)}</View>;
   else body = (
     <View style={{ flex: 1, margin: 12, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1C1E20' }}>
-      {shot ? <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" onMountError={() => setCamError(true)} />}
+      {shot ? <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(false); setCamError(true); }} />}
       <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: '18%', bottom: '28%' }}>
         {[{ top: 0, left: 0, borderTopWidth: 2.5, borderLeftWidth: 2.5 }, { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5 }, { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5 }, { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5 }].map((s, i) =>
           <View key={i} style={[{ position: 'absolute', width: 30, height: 30, borderColor: status === 'results' ? '#FF8A4C' : W, borderRadius: 4 }, s]} />)}
@@ -98,7 +106,7 @@ function Camara() {
         </T>
       </View>
       {status === 'analyzing' ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator color={W} size="large" /></View> : null}
-      {status === 'nomatch' ? stateCard('alert', t('cam.noMatch'), t('cam.noMatchBody'), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
+      {status === 'nomatch' ? stateCard('alert', t('cam.noMatch'), [res[0]?.name, res[0]?.externalId, t('cam.noMatchBody')].filter(Boolean).join(' · '), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
       {status === 'error' ? stateCard('alert', t('cam.failed'), errMsg || t('cam.recUnavailable'), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
     </View>
   );
@@ -115,11 +123,11 @@ function Camara() {
               <Pressable key={m.id + r.externalId} accessibilityRole="radio" accessibilityLabel={`${m.code} ${displayName(m)}`} accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
                 style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? W : 'rgba(255,255,255,0.18)', marginBottom: 8 }}>
                 <Photo item={m} size={64} rounded={10} />
-                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{t('cam.match', { n: Math.round(r.score * 100) })}</T></View>
+                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{[m.traits, m.theme, r.setCodes?.length ? t('common.sets') + ' ' + r.setCodes.join(', ') : ''].filter(Boolean).join(' · ')}</T></View>
               </Pressable>); })}
           </ScrollView>
           <View style={{ gap: 8, marginTop: 6 }}>
-            <Btn label={t('cam.yes')} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
+            <Btn label={t('cam.yes')} disabled={!pick} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
             <View style={{ flexDirection: 'row', gap: 8 }}><Btn label={t('cam.retake')} variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label={t('cam.manual')} variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
           </View>
         </View>
@@ -131,8 +139,8 @@ function Camara() {
               <T v="caption" color={W} style={{ fontWeight: '600' }}>{t('cam.manual')}</T>
             </Pressable> : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('cam.takePhoto')} disabled={status !== 'live' || !perm?.granted || camError} onPress={capture}
-            style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: W, alignItems: 'center', justifyContent: 'center', opacity: status !== 'live' || !perm?.granted ? 0.35 : 1 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('cam.takePhoto')} disabled={status !== 'live' || !perm?.granted || !cameraReady || camError} onPress={capture}
+            style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: W, alignItems: 'center', justifyContent: 'center', opacity: status !== 'live' || !perm?.granted || !cameraReady ? 0.35 : 1 }}>
             {({ pressed }) => <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: W, transform: [{ scale: pressed ? 0.88 : 1 }] }} />}
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>

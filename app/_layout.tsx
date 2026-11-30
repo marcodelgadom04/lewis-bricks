@@ -59,6 +59,7 @@ function Nav() {
         <Stack.Screen name="camara" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0A0B0C' } }} />
         <Stack.Screen name="registrar/[id]" options={sheet} />
         <Stack.Screen name="filtros" options={{ ...sheet, sheetAllowedDetents: [0.75] }} />
+        <Stack.Screen name="vender/[cid]" options={{ ...sheet, sheetAllowedDetents: [0.6] }} />
         <Stack.Screen name="publicar" options={sheet} />
         <Stack.Screen name="editar-perfil" options={sheet} />
       </Stack>

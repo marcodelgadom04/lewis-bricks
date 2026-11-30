@@ -27,6 +27,7 @@ export function useSocialAuth() {
   const handled = useRef<string | null>(null);
   const googleClientId = Platform.select({ ios: ids.ios, android: ids.android, default: ids.web });
   const [request, response, prompt] = Google.useIdTokenAuthRequest({
+    ...(Platform.OS === 'ios' && ids.ios ? { redirectUri: ids.ios.split('.').reverse().join('.') + ':/oauthredirect' } : {}),
     iosClientId: ids.ios ?? UNCONFIGURED, androidClientId: ids.android ?? UNCONFIGURED, webClientId: ids.web ?? UNCONFIGURED, selectAccount: true,
   });
 
@@ -53,8 +54,16 @@ export function useSocialAuth() {
     setError('');
     if (!googleClientId || !request) { setError(t('err.googleUnconfigured')); return; }
     setLoading('google');
-    const r = await prompt();
-    if (r.type !== 'success') setLoading(null);
+    try {
+      const r = await prompt();
+      if (r.type !== 'success') {
+        if (r.type !== 'cancel' && r.type !== 'dismiss') setError(t('err.google'));
+        setLoading(null);
+      }
+    } catch {
+      setError(t('err.google'));
+      setLoading(null);
+    }
   };
 
   const apple = async () => {

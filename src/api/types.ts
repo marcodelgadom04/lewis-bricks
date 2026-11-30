@@ -3,7 +3,7 @@ export type Condition = 'nuevo' | 'usado';
 export type Presentation = 'sellado' | 'armado' | 'desarmado';
 export type Integrity = 'completo' | 'incompleto' | 'sin revisar';
 
-export type Item = { id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
+export type Item = { bricklinkId?: string | null; traits?: string | null; id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
 export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink'; fetchedAt: string };
 /** Precio de lanzamiento en la tienda oficial (Brickset), en su moneda original. */
 export type Retail = { amount: number; currency: 'USD' | 'GBP' | 'CAD' | 'EUR'; region: 'US' | 'UK' | 'CA' | 'DE'; firstAvailable: string | null; source: 'brickset'; converted?: number | null; convertedCurrency?: 'MXN' | 'USD' };
@@ -14,14 +14,14 @@ export type ItemDetail = Item & { prices: { nuevo: Price | null; usado: Price | 
     history?: { nuevo: { day: string; avg: number | null; users: number }[]; usado: { day: string; avg: number | null; users: number }[] } }; market?: { nuevo: MarketEstimate | null; usado: MarketEstimate | null; stale: boolean } | null; currency?: 'MXN' | 'USD'; minifigs: (Item & { quantity: number })[]; sets: Item[]; accessories: string[] };
 
 export type Copy = {
-  cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; addedAt: string;
+  cid: string; catalogId: string; type: ItemType; condition: Condition; note: string; paid: number | null; paidCurrency?: string; addedAt: string; updatedAt?: string; sold?: { at: string; price: number | null; currency: string } | null;
   presentation?: Presentation; integrity?: Integrity; missing?: string; hasBox?: boolean; hasManual?: boolean; minifigsHave?: string[];
   accessoriesHave?: string[]; fromSetId?: string | null; details?: string; quantity?: number; color?: string;
   item: Item; valuation: { amount: number | null; source: string | null; fetchedAt?: string; currency?: 'MXN' | 'USD'; estimated?: boolean; status?: 'vigente' | 'actualizando' | 'sin_precio' };
 };
 /** Minifigura que el usuario tiene dentro de uno de sus sets (no es un ejemplar suelto). */
 export type SetFig = { key: string; item: Item; condition: Condition; fromSet: { cid: string; id: string; code: string; name: string } };
-export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; summary: { total: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number; estimated?: boolean;
+export type CollectionResponse = { items: Copy[]; setFigs?: SetFig[]; sold?: Copy[]; summary: { total: number; soldCount?: number; currency: string; sets: number; minifigs: number; looseMinifigs?: number; setMinifigs?: number; parts: number; priced: number; pending?: number; estimated?: boolean;
   retail?: { total: number; count: number; of: number }; paid?: { total: number; count: number; of: number } } };
 
 export type Settings = {
@@ -36,7 +36,11 @@ export type PublicProfile = { username: string; name: string; bio: string; avata
 export type Collector = PublicProfile & { preview: Item[] };
 export type PublicCopy = { item: Item; type: ItemType; condition?: Condition; presentation?: Presentation | null; integrity?: Integrity | null; valuation?: number | null };
 export type Post = { id: string; note: string; createdAt: string; item: Item; author: { username: string; name: string; avatarColor: string; counts: PublicProfile['counts'] }; state: { condition: Condition; presentation: Presentation | null; integrity: Integrity | null } | null; valuation: number | null };
-export type Recognition = { items: { score: number; externalId: string; name: string; imgUrl: string | null; match: Item | null }[] };
+export type Recognition = { items: { score: number; externalId: string; name: string; imgUrl: string | null; setCodes?: string[]; match: Item | null }[] };
+
+/** Cambios a un ejemplar. sold: { price } lo marca como vendido; null lo regresa a la colección. */
+export type CopyUpdate = { condition?: Condition; note?: string; paid?: number | null; presentation?: Presentation; integrity?: Integrity; missing?: string; hasBox?: boolean; hasManual?: boolean;
+  minifigsHave?: string[]; accessoriesHave?: string[]; fromSetId?: string | null; details?: string; quantity?: number; sold?: { price: number | null } | null };
 
 export type NewCopy =
   | { type: 'set'; catalogId: string; condition: Condition; presentation: Presentation; integrity: Integrity; missing: string; hasBox: boolean; hasManual: boolean; minifigsHave: string[]; note: string }

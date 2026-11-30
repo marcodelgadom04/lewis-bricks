@@ -70,8 +70,8 @@ function Login() {
               <Field label={t('common.name')} value={name} onChange={setName} autoCapitalize="words" />
               <Field label={t('common.username')} value={username} onChange={(s) => setUsername(s.toLowerCase())} autoCapitalize="none" hint={t('common.usernameHint')} />
             </>}
-            <Field label={t('common.email')} value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
-            <Field label={t('common.password')} value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? t('common.minPassword') : undefined} />
+            <Field testID="login-email" label={t('common.email')} value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <Field testID="login-password" label={t('common.password')} value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? t('common.minPassword') : undefined} />
             {err ? <ErrorBox message={err} /> : null}
             <Btn label={reg ? t('login.registerEmail') : t('login.signIn')} onPress={submit} loading={busy} disabled={!email || !password || (reg && (!name || !username))} style={{ marginTop: 8 }} />
             {!reg ? (

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useCollector, useItem, requestEstimate } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
@@ -18,6 +18,8 @@ export default function ItemScreen() {
   const it = q.data;
   const mine = col.data?.items.filter((x) => x.catalogId === it.id) ?? [];
   const theirs = owner.data?.items.find((x) => x.item.id === it.id);
+  // Minifigura que ya tienes dentro de uno de tus sets (no es un ejemplar suelto).
+  const inMySets = col.data?.setFigs?.filter((sf) => sf.item.id === it.id) ?? [];
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -25,8 +27,14 @@ export default function ItemScreen() {
       <View style={{ marginTop: 16, gap: 4 }}>
         <T v="label">{typeLabel(it.type)} · {it.theme || t('common.noTheme')}{it.year ? ` · ${it.year}` : ''}</T>
         <T v="title" accessibilityRole="header">{displayName(it)}</T>
+        {it.traits ? <T v="caption">{it.traits}</T> : null}
         {isTranslatedName(it) ? <T v="caption">{it.name}</T> : null}
       </View>
+      {it.type === 'fig' ? <>
+        <SplitLabel icon="tag" label={t('fig.priceTitle')} />
+        <PriceReference it={it} />
+        {it.bricklinkId ? <Btn variant="ghost" label={t('fig.priceGuide')} onPress={() => Linking.openURL('https://www.bricklink.com/v2/catalog/catalogitem.page?M=' + encodeURIComponent(it.bricklinkId!) + '#T=P')} /> : null}
+      </> : null}
       {theirs && owner.data ? (
         <View style={{ flexDirection: 'row', gap: 10, backgroundColor: c.surface2, borderRadius: 12, padding: 12, marginTop: 14 }}>
           <Avatar name={owner.data.profile.name} color={owner.data.profile.avatarColor} />
@@ -36,6 +44,7 @@ export default function ItemScreen() {
         </View>
       ) : null}
       <Btn label={mine.length ? t('common.addAnother') : t('common.addToCollection')} icon="plus" style={{ marginTop: 16 }} onPress={() => router.push({ pathname: '/registrar/[id]', params: { id: it.id } })} />
+      {inMySets.length ? <><SplitLabel icon="set" label={t('item.inYourSets', { n: inMySets.length })} />{inMySets.map((sf) => <InventoryLink key={sf.key} label={sf.fromSet.name} code={sf.fromSet.code} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: sf.fromSet.cid } })} />)}</> : null}
       {mine.length ? <><SplitLabel label={t('item.yourCopies', { n: mine.length })} />{mine.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: cp.cid } })} />)}</> : null}
       {it.type === 'set' && it.minifigs.length ? <>
         <SplitLabel icon="fig" label={t('item.setFigs', { n: it.minifigCount })} />
@@ -55,8 +64,7 @@ export default function ItemScreen() {
         ...(it.type !== 'part' ? [[t('item.pieces'), (it.pieces ?? 0).toLocaleString(locale)] as [string, string]] : [[t('item.color'), it.color ?? '—'] as [string, string]]),
         ...(it.type === 'set' ? [[t('common.minifigs'), String(it.minifigCount)] as [string, string]] : []),
       ]} />
-      <SplitLabel icon="tag" label={t('item.refValue')} />
-      <PriceReference it={it} />
+      {it.type !== 'fig' ? <><SplitLabel icon="tag" label={t('item.refValue')} /><PriceReference it={it} /></> : null}
     </Screen>
   );
 }

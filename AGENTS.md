@@ -28,7 +28,9 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 
 ## 3. Navegación
 
-- **4 pestañas fijas**: Explorar · Colección · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
+- **4 pestañas fijas**: Colección (primera, `index.tsx`, ruta `/`) · Explorar (`explorar.tsx`) · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
+- **Colección**: buscador y filtros rápidos (chips Todo · Sets · Minifiguras · Piezas · Vendidos) fijos arriba, fuera del scroll. Al buscar se ocultan título y totales para que los resultados queden visibles sobre el teclado. Al buscar también salen las minifiguras que vienen dentro de tus sets.
+- **Editar un ejemplar**: `registrar/[id]?cid=…` reutiliza el formulario de registro precargado (PATCH). En la ficha (`copy/[cid]`): "Lo abrí y lo armé" (sellado → armado y usado), Editar, "Lo vendí" (hoja `vender/[cid]`, precio opcional), Eliminar con confirmación (`confirmAction`). Lo vendido sale de totales y queda en el chip Vendidos; se puede regresar a la colección.
 - **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.
 - **Bienvenida** (`app/bienvenida.tsx`, siempre oscura): la primera vez que alguien entra o se registra (`settings.onboarded = false`) elige idioma (es/en) y moneda (MXN/USD). `Gate` en `app/_layout.tsx` la muestra y no deja seguir hasta guardar. Sus textos cambian al idioma que se va eligiendo (`tr(idioma, clave)`); al guardar, toda la app cambia de idioma.
 - **Pantallas de detalle** (stack): `item/[id]`, `copy/[cid]`, `user/[username]`, `admin`, `recuperar`. Llevan `IconBtn name="back"` arriba a la izquierda.
@@ -62,6 +64,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 | `ValueStat` | Tarjeta de total en Colección | Valor de lanzamiento y Lo que pagaste, con cuánto cubre ("1 de 2 sets") |
 | `PriceReference` | Valor de referencia del detalle | BrickLink, estimación nuevo/usado con rango, lanzamiento convertido, aviso, fecha y fuentes |
 | `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
+| `confirmAction()` | Confirmar acciones destructivas o importantes | `Alert` nativo; en web `window.confirm` (Alert con botones no hace nada en web) |
 | `animateLayout()` | Anima el reacomodo de tarjetas | Llamarlo justo antes de cambiar un filtro (el store `useCol` ya lo hace) |
 
 ## 5. Reglas anti-encimado (obligatorias)

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { setCurrency } from '@/lib/currency';
 import { api } from './client';
-import type { AdminUser, CollectionResponse, Collector, Copy, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
+import type { AdminUser, CollectionResponse, Collector, Copy, CopyUpdate, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
 import { useAuth } from '@/store/auth';
 
 /** Qué servicios tiene configurados el servidor (sin datos privados). Se usa para mostrar avisos legales que aplican. */
@@ -30,7 +30,7 @@ export function useAddCopy() {
 }
 export function useUpdateCopy(cid: string) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (b: Partial<Copy>) => api<Copy>(`/collection/${cid}`, { method: 'PATCH', json: b }), onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
+  return useMutation({ mutationFn: (b: CopyUpdate) => api<Copy>(`/collection/${cid}`, { method: 'PATCH', json: b }), onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
 }
 export function useDeleteCopy() {
   const qc = useQueryClient();

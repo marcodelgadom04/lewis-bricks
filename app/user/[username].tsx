@@ -1,3 +1,4 @@
+import { registeredDate } from '@/lib/copyDisplay';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,7 +27,7 @@ export default function UserScreen() {
       <View style={{ gap: 8, marginTop: 8 }}>
         <Avatar name={profile.name} color={profile.avatarColor} size={76} />
         <T v="title" accessibilityRole="header">{profile.name}</T>
-        <T v="caption">@{profile.username}{profile.bio ? ` · ${profile.bio}` : ''} · {t('user.since', { s: profile.since })}</T>
+        <T v="caption">@{profile.username}{profile.bio ? ` · ${profile.bio}` : ''} · {t('user.since', { s: registeredDate(profile.since) })}</T>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }} accessibilityLabel={t('user.filter')}>
           {([['set', profile.counts.sets, t('prof.statSets')], ['fig', profile.counts.minifigs, t('prof.statFigs')]] as const).map(([k, n, l]) => (
             <Pressable2 key={k} on={f === k} onPress={() => { tap(); animateLayout(); setF(k); }} label={`${n} ${l}`}><T v="price" style={{ fontSize: 20 }} color={f === k ? c.selFg : c.text}>{n}</T><T v="caption" color={f === k ? c.selFg : c.text2}>{l}</T></Pressable2>

@@ -1,8 +1,10 @@
+import { purchaseAmount } from '@/lib/copyDisplay';
+import { getCurrency } from '@/lib/currency';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAddCopy, useCollection, useItem, useMe } from '@/api/hooks';
+import { useAddCopy, useCollection, useItem, useMe, useUpdateCopy } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
 import type { Condition, Copy, Integrity, Presentation } from '@/api/types';
 import { useCol } from '@/store/ui';
@@ -10,9 +12,14 @@ import { useT } from '@/lib/i18n';
 import { Btn, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
 
 export default function Registrar() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Con cid edita un ejemplar existente (mismo formulario, precargado); sin cid registra uno nuevo.
+  const { id, cid } = useLocalSearchParams<{ id: string; cid?: string }>();
   const router = useRouter(); const { c } = useTheme(); const ins = useSafeAreaInsets(); const { t } = useT();
   const item = useItem(id); const col = useCollection(); const add = useAddCopy(); const me = useMe(); const resetCol = useCol((s) => s.reset);
+  const editing = cid ? col.data?.items.find((x) => x.cid === cid) : undefined; const upd = useUpdateCopy(cid ?? '');
+  const prefilled = useRef(false);
+  const [paidText, setPaidText] = useState('');
+  const paid = purchaseAmount(paidText);
   const [condition, setCondition] = useState<Condition | null>(null);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
@@ -22,16 +29,33 @@ export default function Registrar() {
   const [fromSet, setFromSet] = useState<string | null>(null); const [qty, setQty] = useState(1);
   const [err, setErr] = useState(false); const [saved, setSaved] = useState<Copy | null>(null);
   const scroll = useRef<any>(null);
-  useEffect(() => { if (item.data) { setFigs((v) => v ?? item.data!.minifigs.map((m) => m.id)); setAcc((v) => v ?? item.data!.accessories); } }, [item.data]);
+  useEffect(() => {
+    if (!editing || prefilled.current) return; prefilled.current = true;
+    setCondition(editing.condition); setPresentation(editing.presentation ?? null); setIntegrity(editing.integrity ?? null);
+    setMissing(editing.missing ?? ''); setNote(editing.note ?? ''); setDetails(editing.details ?? '');
+    setBox(editing.hasBox ?? true); setManual(editing.hasManual ?? true); setFigs(editing.minifigsHave ?? []); setAcc(editing.accessoriesHave ?? []);
+    setFromSet(editing.fromSetId ?? null); setQty(editing.quantity ?? 1);
+    // "Pagado" solo se precarga si está en la moneda actual (si no, se dejaría convertido con decimales).
+    setPaidText(editing.paid != null && (!editing.paidCurrency || editing.paidCurrency === getCurrency()) ? String(editing.paid) : '');
+  }, [editing]);
+  useEffect(() => { if (item.data && !cid) { setFigs((v) => v ?? item.data!.minifigs.map((m) => m.id)); setAcc((v) => v ?? item.data!.accessories); } }, [item.data]);
 
-  if (item.isLoading || !item.data) return <View style={{ flex: 1, backgroundColor: c.surface }}>{item.error ? <ErrorBox message={(item.error as Error).message} /> : <Loading />}</View>;
+  if (item.isLoading || !item.data || (cid && !editing && col.isLoading)) return <View style={{ flex: 1, backgroundColor: c.surface }}>{item.error ? <ErrorBox message={(item.error as Error).message} /> : <Loading />}</View>;
   const it = item.data; const owned = col.data?.items.filter((x) => x.catalogId === it.id).length ?? 0;
   const ready = it.type === 'set' ? !!(condition && presentation && integrity) : it.type === 'fig' ? !!(condition && integrity) : !!condition;
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   const save = () => {
-    if (!ready) { setErr(true); return; }
-    const base = { catalogId: it.id, condition: condition!, note };
+    if (!ready || paid === undefined) { setErr(true); return; }
+    if (editing) {
+      const paidChanged = paidText.trim() !== (editing.paid != null && (!editing.paidCurrency || editing.paidCurrency === getCurrency()) ? String(editing.paid) : '');
+      const common = { condition: condition!, note, ...(paidChanged ? { paid } : {}) };
+      const body = it.type === 'set' ? { ...common, presentation: presentation!, integrity: integrity!, missing: integrity === 'incompleto' ? missing : '', hasBox, hasManual, minifigsHave: figs ?? [] }
+        : it.type === 'fig' ? { ...common, integrity: integrity!, accessoriesHave: acc ?? [], fromSetId: fromSet, details } : { ...common, quantity: qty };
+      upd.mutate(body, { onSuccess: () => router.back() });
+      return;
+    }
+    const base = { catalogId: it.id, condition: condition!, note, paid };
     const body = it.type === 'set' ? { ...base, type: 'set' as const, presentation: presentation!, integrity: integrity!, missing: integrity === 'incompleto' ? missing : '', hasBox, hasManual, minifigsHave: figs ?? [] }
       : it.type === 'fig' ? { ...base, type: 'fig' as const, integrity: integrity!, accessoriesHave: acc ?? [], fromSetId: fromSet, details }
       : { ...base, type: 'part' as const, quantity: qty };
@@ -41,7 +65,7 @@ export default function Registrar() {
   const header = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12, backgroundColor: c.surface, zIndex: 2, borderBottomWidth: 1, borderBottomColor: c.border }}>
       <Photo item={it} size={64} rounded={12} />
-      <View style={{ flex: 1 }}><T v="code" color={c.accent}>{it.code}</T><T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(it)}</T><T v="caption">{owned ? t('reg.newCopy', { n: owned }) : t('reg.register')}</T></View>
+      <View style={{ flex: 1 }}><T v="code" color={c.accent}>{it.code}</T><T v="callout" lines={2} style={{ fontWeight: '600' }}>{displayName(it)}</T><T v="caption">{cid ? t('reg.editTitle') : owned ? t('reg.newCopy', { n: owned }) : t('reg.register')}</T></View>
       <IconBtn name="close" label={t('common.close')} onPress={() => router.back()} />
     </View>
   );
@@ -65,9 +89,9 @@ export default function Registrar() {
           ) : null}
           {saved.type !== 'part' ? <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label={t('reg.share')} icon="share" style={{ flex: 1 }} onPress={() => router.replace({ pathname: '/publicar', params: { cid: saved.cid } })} />
-            <Btn label={t('reg.notNow')} variant="secondary" style={{ flex: 1 }} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/coleccion')); }} />
+            <Btn label={t('reg.notNow')} variant="secondary" style={{ flex: 1 }} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/')); }} />
           </View> : null}
-          <Btn label={t('reg.viewInCol')} icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/coleccion')); }} />
+          <Btn label={t('reg.viewInCol')} icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/')); }} />
           <Btn label={t('common.addAnother')} variant="ghost" onPress={() => { setSaved(null); setCondition(null); setPresentation(null); setIntegrity(null); setMissing(''); setNote(''); }} />
         </FormScrollView></View>
       </View>
@@ -110,11 +134,13 @@ export default function Registrar() {
           <Field label={t('reg.detailsOpt')} value={details} onChange={setDetails} placeholder={t('reg.detailsPh')} multiline maxLength={300} />
         </> : null}
         {it.type === 'part' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}><View><T v="label">{t('copy.quantity')}</T><T v="caption">{it.color ?? ''}</T></View><Stepper value={qty} min={1} max={9999} onChange={setQty} label={t('copy.quantity')} /></View> : null}
+        <Field label={t('copy.paidInput', { currency: getCurrency() })} value={paidText} onChange={setPaidText} keyboardType="decimal-pad" />
+        {paid === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
         <Field label={t('reg.notePrivate')} value={note} onChange={setNote} placeholder={t('reg.notePh')} maxLength={500} />
-        {add.error ? <ErrorBox message={(add.error as Error).message} /> : null}
+        {add.error || upd.error ? <ErrorBox message={((add.error || upd.error) as Error).message} /> : null}
       </FormScrollView></View>
       <SheetFooter style={{ gap: 6 }}>
-        <Btn label={t('reg.save')} icon="check" onPress={save} loading={add.isPending} style={{ opacity: ready ? 1 : 0.5 }} accessibilityLabel={ready ? t('reg.save') : t('reg.saveMissing')} />
+        <Btn label={cid ? t('edit.save') : t('reg.save')} icon="check" onPress={save} loading={add.isPending || upd.isPending} style={{ opacity: ready ? 1 : 0.5 }} accessibilityLabel={ready ? (cid ? t('edit.save') : t('reg.save')) : t('reg.saveMissing')} />
         {!ready ? <T v="caption" center>{t('reg.answer')}</T> : null}
       </SheetFooter>
     </SheetKeyboard>

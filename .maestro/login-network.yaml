@@ -1,0 +1,17 @@
+appId: com.marcodelgadom04.bricks
+---
+- launchApp
+- tapOn:
+    id: login-email
+- inputText: qa-access@example.invalid
+- hideKeyboard
+- tapOn:
+    id: login-password
+- inputText: testPa55word
+- pressKey: Enter
+- tapOn:
+    text: Entrar
+    index: 1
+- extendedWaitUntil:
+    visible: ".*Correo o contraseña incorrectos.*"
+    timeout: 15000
