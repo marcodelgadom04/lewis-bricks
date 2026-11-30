@@ -1,3 +1,4 @@
+import { FigureSets } from '@/components/FigureSets';
 import { purchaseAmount, registeredDate } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React from 'react';
@@ -42,6 +43,7 @@ export default function CopyScreen() {
       <View style={{ marginTop: 16, gap: 4 }}>
         <T v="label">{typeLabel(cp.type)} · {it.theme}{siblings.length > 1 ? t('copy.nth', { i: siblings.indexOf(cp) + 1, n: siblings.length }) : ''}</T>
         <T v="title" accessibilityRole="header">{displayName(it)}</T>
+        {it.type === 'fig' && <FigureSets sets={detail.data?.sets} />}
       </View>
       {cp.sold ? (
         <View accessibilityRole="summary" style={{ marginTop: 16, padding: 14, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface2 }}>

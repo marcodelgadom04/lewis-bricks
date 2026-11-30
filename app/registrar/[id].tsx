@@ -1,3 +1,4 @@
+import { FigureSets } from '@/components/FigureSets';
 import { purchaseAmount } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React, { useEffect, useRef, useState } from 'react';
@@ -126,6 +127,7 @@ export default function Registrar() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 }}><T v="label">{t('reg.accHave')}</T><T v="caption">{acc?.length ?? 0}/{it.accessories.length}</T></View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{it.accessories.map((a) => <CheckChip key={a} label={a} on={!!acc?.includes(a)} onPress={() => setAcc(toggle(acc ?? [], a))} />)}</View>
           </> : null}
+          <FigureSets sets={it.sets} />
           {it.sets.length ? <>
             <T v="label" style={{ marginTop: 18, marginBottom: 8 }}>{t('reg.cameWithSet')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

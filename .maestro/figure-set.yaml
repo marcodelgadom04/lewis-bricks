@@ -1,0 +1,14 @@
+appId: com.marcodelgadom04.bricks
+---
+- openLink: lewisbricks://item/fig-018002
+- tapOn:
+    text: "Abrir|Open"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*77978.*Young T.*|.*77978.*"
+    timeout: 15000
+- tapOn: "77978.*"
+- extendedWaitUntil:
+    visible: ".*77978.*"
+    timeout: 10000
+- assertVisible: "Escanear una minifigura de este set|Scan a minifigure from this set"

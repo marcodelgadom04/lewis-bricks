@@ -1,3 +1,4 @@
+import { FigureSets } from '@/components/FigureSets';
 import React, { useEffect, useRef } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -30,6 +31,7 @@ export default function ItemScreen() {
         {it.traits ? <T v="caption">{it.traits}</T> : null}
         {isTranslatedName(it) ? <T v="caption">{it.name}</T> : null}
       </View>
+      {it.type === 'fig' && <FigureSets sets={it.sets} />}
       {it.type === 'fig' ? <>
         <SplitLabel icon="tag" label={t('fig.priceTitle')} />
         <PriceReference it={it} />
@@ -56,7 +58,6 @@ export default function ItemScreen() {
         </ScrollView>
       </> : null}
       {it.type === 'fig' ? <>
-        {it.sets.length ? <><SplitLabel icon="set" label={t('item.belongsTo')} /><View style={{ gap: 8 }}>{it.sets.slice(0, 8).map((s) => <InventoryLink key={s.id} label={displayName(s)} code={s.code} onPress={() => router.push({ pathname: '/item/[id]', params: { id: s.id } })} />)}</View></> : null}
         {it.accessories.length ? <><SplitLabel icon="tag" label={t('item.accessories', { n: it.accessories.length })} />{it.accessories.map((a) => <T key={a} style={{ paddingVertical: 6 }}>• {a}</T>)}</> : null}
       </> : null}
       <SplitLabel icon={it.type} label={t('item.catalogModel')} />

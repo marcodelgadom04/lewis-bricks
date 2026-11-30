@@ -1,3 +1,4 @@
+import { FigureSets } from '@/components/FigureSets';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, Linking } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -33,6 +34,8 @@ function Camara() {
   const [shot, setShot] = useState<string | null>(null);
   const [res, setRes] = useState<Recognition['items']>([]);
   const [pick, setPick] = useState<string | null>(null);
+  const selectedFig = res.find(r => r.match?.id === pick)?.match;
+  const selectedDetail = useItem(selectedFig?.type === 'fig' ? selectedFig.id : undefined);
   const [errMsg, setErrMsg] = useState('');
   const [cameraReady, setCameraReady] = useState(false);
   const [camError, setCamError] = useState(false);
@@ -128,6 +131,7 @@ function Camara() {
       {status === 'results' ? (
         <View style={{ backgroundColor: '#15181B', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: ins.bottom + 16, maxHeight: '55%' }}>
           <T v="headline" color={W}>{t('cam.isThis')}</T><T v="caption" color="#BFC2BE" style={{ marginBottom: 10 }}>{kind === 'fig' ? t('cam.variantHelp') : t('cam.confirm')}</T>
+          <FigureSets sets={selectedDetail.data?.id === pick ? selectedDetail.data?.sets : undefined} />
           <ScrollView>
             {res.map((r) => { const m = r.match!; const on = pick === m.id; return (
               <Pressable key={m.id + r.externalId} accessibilityRole="radio" testID={`scan-candidate-${m.id}`} accessibilityLabel={`${m.code} ${displayName(m)}`} accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
