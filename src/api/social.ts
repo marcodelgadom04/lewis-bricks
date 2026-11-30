@@ -45,9 +45,17 @@ export function useSocialAuth() {
       return;
     }
     const token = response.params.id_token ?? response.authentication?.idToken;
-    if (!token || handled.current === token) return;
+    if (!token) {
+      setError(t('err.google'));
+      setLoading(null);
+      return;
+    }
+    if (handled.current === token) return;
     handled.current = token;
-    finish('google', token).catch((e: Error) => setError(e.message)).finally(() => setLoading(null));
+    finish('google', token).catch((e: Error) => {
+      handled.current = null;
+      setError(e.message);
+    }).finally(() => setLoading(null));
   }, [response]);
 
   const google = async () => {

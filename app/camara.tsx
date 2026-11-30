@@ -37,24 +37,28 @@ function Camara() {
   const [cameraReady, setCameraReady] = useState(false);
   const [camError, setCamError] = useState(false);
 
+  const activePhoto = useRef(0);
   const manual = () => {
     const candidate = res[0];
     router.replace({ pathname: '/explorar', params: { scanQuery: candidate?.externalId || candidate?.name || '' } });
   };
   /** Reduce a 1024 px JPEG (también convierte HEIC) y lo manda a identificar. */
   const analyze = async (uri: string) => {
+    const attempt = ++activePhoto.current;
     setShot(uri);
     setRes([]);
     setStatus('analyzing');
     try {
       const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      if (attempt !== activePhoto.current) return;
       setShot(small.uri);
       if (!small.base64) throw new Error(t('cam.prepFail'));
       const r = await recognizePhoto(small.base64, kind, setId);
+      if (attempt !== activePhoto.current) return;
       const withMatch = r.items.filter((i) => i.match);
       if (!withMatch.length) { setRes(r.items); setStatus('nomatch'); return; }
       setRes(withMatch); setPick(null); setStatus('results');
-    } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
+    } catch (e) { if (attempt === activePhoto.current) { setErrMsg((e as Error).message); setStatus('error'); } }
   };
   const capture = async () => {
     if (!cam.current || !cameraReady) { setErrMsg(t('cam.prepFail')); setStatus('error'); return; }
@@ -71,7 +75,7 @@ function Camara() {
       if (!r.canceled && r.assets[0]?.uri) await analyze(r.assets[0].uri);
     } catch (e) { setErrMsg((e as Error).message); setStatus('error'); }
   };
-  const retake = () => { if (shot) setCameraReady(false); setShot(null); setRes([]); setPick(null); setStatus('live'); };
+  const retake = () => { activePhoto.current++; if (shot) setCameraReady(false); setShot(null); setRes([]); setPick(null); setStatus('live'); };
 
   const top = (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
