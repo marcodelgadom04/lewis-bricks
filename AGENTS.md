@@ -141,3 +141,5 @@ LANG=en_US.UTF-8 npx expo run:ios       # Build nativa (pods requieren UTF-8)
 ```
 
 Todo cambio debe pasar `npx tsc --noEmit`, una revisión en el simulador y una revisión humana y de seguridad antes de producción.
+
+Antes de gastar una compilación EAS con cambios de escaneo, ejecutar el recorrido local con la foto pública de Ellie tanto en Minifigura como en Set. Usar la base de QA con el catálogo importado, la sesión del simulador y el flujo `.maestro/scan-gallery.yaml` con `ITEM_ID=fig-013875`. Si la pantalla muestra «Sin coincidencias», corregir y repetir antes de compilar. Registrar por separado la prueba del disparo físico en iPhone y la prueba desde la galería.
