@@ -1,0 +1,23 @@
+# QA simulator signed in, Spanish UI. Import the public test photo last.
+# maestro test -e ITEM_ID=fig-013875 -e MODE=Minifigura .maestro/scan-gallery.yaml
+appId: com.marcodelgadom04.bricks
+---
+- openLink: lewisbricks://camara
+- tapOn:
+    text: "Abrir|Open"
+    optional: true
+- tapOn: ${MODE}
+- tapOn: "Elegir de la galería|Elegir foto de la galería"
+- extendedWaitUntil:
+    visible: "Fotos|Photos"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    point: "16%,23%"
+- extendedWaitUntil:
+    visible:
+      id: scan-candidate-${ITEM_ID}
+    timeout: 75000
+- tapOn:
+    id: scan-candidate-${ITEM_ID}
+- assertVisible: "¿Es este modelo?"

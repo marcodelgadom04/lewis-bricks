@@ -4,9 +4,9 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { recognizePhoto } from '@/api/hooks';
+import { recognizePhoto, useCollection, useItem } from '@/api/hooks';
 import type { Recognition } from '@/api/types';
 import { Btn, Icon, IconBtn, Photo, T, displayName, tap } from '@/components/ui';
 import { ThemeProvider } from '@/theme/theme';
@@ -22,7 +22,13 @@ function Camara() {
   const router = useRouter(); const ins = useSafeAreaInsets(); const { t } = useT();
   const [perm, requestPerm] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
-  const [kind, setKind] = useState<'set' | 'fig'>('set');
+  const { setId } = useLocalSearchParams<{ setId?: string }>();
+  const contextSet = useItem(setId);
+  const collection = useCollection();
+  const ownedCopy = (id: string) => collection.data?.items.find(copy => copy.catalogId === id)?.cid
+    ?? collection.data?.setFigs?.find(fig => fig.item.id === id)?.fromSet.cid;
+  const inContext = (id: string) => !!contextSet.data?.minifigs.some(fig => fig.id === id);
+  const [kind, setKind] = useState<'set' | 'fig'>(setId ? 'fig' : 'set');
   const [status, setStatus] = useState<Status>('live');
   const [shot, setShot] = useState<string | null>(null);
   const [res, setRes] = useState<Recognition['items']>([]);
@@ -44,7 +50,7 @@ function Camara() {
       const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1024 } }], { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       setShot(small.uri);
       if (!small.base64) throw new Error(t('cam.prepFail'));
-      const r = await recognizePhoto(small.base64, kind);
+      const r = await recognizePhoto(small.base64, kind, setId);
       const withMatch = r.items.filter((i) => i.match);
       if (!withMatch.length) { setRes(r.items); setStatus('nomatch'); return; }
       setRes(withMatch); setPick(null); setStatus('results');
@@ -106,7 +112,7 @@ function Camara() {
         </T>
       </View>
       {status === 'analyzing' ? <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator color={W} size="large" /></View> : null}
-      {status === 'nomatch' ? stateCard('alert', t('cam.noMatch'), [res[0]?.name, res[0]?.externalId, t('cam.noMatchBody')].filter(Boolean).join(' · '), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
+      {status === 'nomatch' ? stateCard('alert', t('cam.noMatch'), [res[0]?.name, res[0]?.externalId, kind === 'fig' ? t('cam.variantHelp') : t('cam.noMatchBody')].filter(Boolean).join(' · '), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
       {status === 'error' ? stateCard('alert', t('cam.failed'), errMsg || t('cam.recUnavailable'), <Btn label={t('cam.retake')} icon="retry" onPress={retake} />) : null}
     </View>
   );
@@ -117,17 +123,18 @@ function Camara() {
       {body}
       {status === 'results' ? (
         <View style={{ backgroundColor: '#15181B', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: ins.bottom + 16, maxHeight: '55%' }}>
-          <T v="headline" color={W}>{t('cam.isThis')}</T><T v="caption" color="#BFC2BE" style={{ marginBottom: 10 }}>{t('cam.confirm')}</T>
+          <T v="headline" color={W}>{t('cam.isThis')}</T><T v="caption" color="#BFC2BE" style={{ marginBottom: 10 }}>{kind === 'fig' ? t('cam.variantHelp') : t('cam.confirm')}</T>
           <ScrollView>
             {res.map((r) => { const m = r.match!; const on = pick === m.id; return (
-              <Pressable key={m.id + r.externalId} accessibilityRole="radio" accessibilityLabel={`${m.code} ${displayName(m)}`} accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
+              <Pressable key={m.id + r.externalId} accessibilityRole="radio" testID={`scan-candidate-${m.id}`} accessibilityLabel={`${m.code} ${displayName(m)}`} accessibilityState={{ checked: on }} onPress={() => { tap(); setPick(m.id); }}
                 style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? W : 'rgba(255,255,255,0.18)', marginBottom: 8 }}>
                 <Photo item={m} size={64} rounded={10} />
-                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{[m.traits, m.theme, r.setCodes?.length ? t('common.sets') + ' ' + r.setCodes.join(', ') : ''].filter(Boolean).join(' · ')}</T></View>
+                <View style={{ flex: 1 }}><T v="code" color="#FF8A4C">{m.code}</T><T v="callout" color={W} lines={2} style={{ fontWeight: '600' }}>{displayName(m)}</T><T v="caption" color="#BFC2BE">{[inContext(m.id) && contextSet.data ? t('cam.inSet', { code: contextSet.data.code }) : '', ownedCopy(m.id) ? t('cam.owned') : '', m.traits, m.theme, r.setCodes?.length ? t('common.sets') + ' ' + r.setCodes.join(', ') : ''].filter(Boolean).join(' · ')}</T></View>
               </Pressable>); })}
           </ScrollView>
           <View style={{ gap: 8, marginTop: 6 }}>
-            <Btn label={t('cam.yes')} disabled={!pick} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
+            {pick && ownedCopy(pick) ? <Btn label={t('cam.viewOwned')} variant="secondary" onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: ownedCopy(pick)! } })} /> : null}
+            <Btn label={pick && ownedCopy(pick) ? t('common.addAnother') : t('cam.yes')} disabled={!pick} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
             <View style={{ flexDirection: 'row', gap: 8 }}><Btn label={t('cam.retake')} variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label={t('cam.manual')} variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
           </View>
         </View>

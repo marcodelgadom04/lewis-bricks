@@ -63,9 +63,9 @@ export function usePublish() {
   return useMutation({ mutationFn: (b: { copyId: string; note: string; showState: boolean; showValue: boolean }) => api<{ id: string }>('/community/posts', { method: 'POST', json: b }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['posts'] }); qc.invalidateQueries({ queryKey: ['collectors'] }); } });
 }
 /** Identifica una foto. Se manda como JPEG en base64 (JSON): funciona igual en iOS, Android y web sin módulos nativos extra. */
-export async function recognizePhoto(base64Jpeg: string, kind: 'set' | 'fig'): Promise<Recognition> {
+export async function recognizePhoto(base64Jpeg: string, kind: 'set' | 'fig', setId?: string): Promise<Recognition> {
   const image = base64Jpeg.startsWith('data:') ? base64Jpeg : `data:image/jpeg;base64,${base64Jpeg}`;
-  return api<Recognition>(`/recognize?type=${kind}`, { method: 'POST', json: { image } });
+  return api<Recognition>(`/recognize?type=${kind}${kind === 'fig' && setId ? '&setId=' + encodeURIComponent(setId) : ''}`, { method: 'POST', json: { image } });
 }
 
 // ---------- Administración ----------

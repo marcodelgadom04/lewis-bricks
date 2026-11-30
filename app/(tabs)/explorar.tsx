@@ -20,7 +20,7 @@ export default function Explorar() {
   const search = useSearch(dq, type, !!submitted && submitted === dq && dq === q);
   const featured = useFeatured(type);
   const col = useCollection();
-  const owned = useMemo(() => { const m = new Map<string, number>(); col.data?.items.forEach((i) => m.set(i.catalogId, (m.get(i.catalogId) ?? 0) + 1)); return m; }, [col.data]);
+  const owned = useMemo(() => { const m = new Map<string, number>(); col.data?.items.forEach((i) => m.set(i.catalogId, (m.get(i.catalogId) ?? 0) + 1)); col.data?.setFigs?.forEach(({ item }) => m.set(item.id, (m.get(item.id) ?? 0) + 1)); return m; }, [col.data]);
   const open = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
   const add = (id: string) => router.push({ pathname: '/registrar/[id]', params: { id } });
   const items = search.data?.items ?? [];

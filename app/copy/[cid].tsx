@@ -73,6 +73,7 @@ export default function CopyScreen() {
       </View>
       {cp.type === 'set' && detail.data?.minifigs.length ? <>
         <SplitLabel icon="fig" label={t('copy.minifigs', { a: cp.minifigsHave?.length ?? 0, b: it.minifigCount })} />
+        <Btn label={t('cam.scanSetFig')} icon="camera" variant="secondary" onPress={() => router.push({ pathname: '/camara', params: { setId: it.id } })} />
         {detail.data.minifigs.map((f) => <CheckRow key={f.id} item={f} title={displayName(f)} sub={f.code} on={!!cp.minifigsHave?.includes(f.id)} readOnly onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} />)}
       </> : null}
       {cp.type === 'fig' && detail.data?.accessories.length ? <>
