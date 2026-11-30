@@ -29,6 +29,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 ## 3. Navegación
 
 - **4 pestañas fijas**: Colección (primera, `index.tsx`, ruta `/`) · Explorar (`explorar.tsx`) · Comunidad · Perfil (`app/(tabs)/_layout.tsx`). No agregar pestañas.
+- **Explorar**: dos secciones separadas, "Populares" (solo si 3+ personas tienen lo mismo) y "Novedades del catálogo". Nunca mezclarlas en una lista.
 - **Colección**: buscador y filtros rápidos (chips Todo · Sets · Minifiguras · Piezas · Vendidos) fijos arriba, fuera del scroll. Al buscar se ocultan título y totales para que los resultados queden visibles sobre el teclado. Al buscar también salen las minifiguras que vienen dentro de tus sets.
 - **Editar un ejemplar**: `registrar/[id]?cid=…` reutiliza el formulario de registro precargado (PATCH). En la ficha (`copy/[cid]`): "Lo abrí y lo armé" (sellado → armado y usado), Editar, "Lo vendí" (hoja `vender/[cid]`, precio opcional), Eliminar con confirmación (`confirmAction`). Lo vendido sale de totales y queda en el chip Vendidos; se puede regresar a la colección.
 - **Barra de pestañas igual en iOS y Android**: cápsula flotante (márgenes de 18, radio 32) y la pestaña activa como pastilla. iOS 26 usa Liquid Glass del sistema; Android usa vidrio esmerilado propio con sombra (`elevation`), porque Expo 58 no trae Liquid Glass en Android (`expo-glass-effect` es solo iOS). No vuelvas a la barra cuadrada de Material en Android.

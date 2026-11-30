@@ -33,13 +33,21 @@ export default function Explorar() {
       <FadeSwap swapKey={`${type}|${dq.trim() ? 'q' : 'f'}`}>
       {!dq.trim() ? (
         <>
-          <T v="headline" style={{ marginTop: 22 }}>{(featured.data?.popularCount ?? 0) >= 6 ? t('ex.popular') : t('ex.new')}</T>
-          <T v="caption" style={{ marginTop: 2, marginBottom: 12 }}>{t('ex.hint')}</T>
-          {featured.isLoading ? <Loading /> : featured.error ? <ErrorBox message={(featured.error as Error).message} onRetry={() => featured.refetch()} /> : (
+          {featured.isLoading ? <Loading /> : featured.error ? <ErrorBox message={(featured.error as Error).message} onRetry={() => featured.refetch()} /> : <>
+            {/* Populares solo cuando 3+ personas distintas tienen lo mismo; si no, solo novedades del catálogo. */}
+            {featured.data?.popular?.length ? <>
+              <T v="headline" style={{ marginTop: 22 }}>{t('ex.popular')}</T>
+              <T v="caption" style={{ marginTop: 2, marginBottom: 12 }}>{t('ex.popularHint')}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {featured.data.popular.map((it) => <View key={it.id} style={{ width: '47.5%', marginBottom: 6 }}><CatalogTile item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} /></View>)}
+              </View>
+            </> : null}
+            <T v="headline" style={{ marginTop: 22 }}>{t('ex.new')}</T>
+            <T v="caption" style={{ marginTop: 2, marginBottom: 12 }}>{t('ex.hint')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {featured.data?.items.slice(0, 12).map((it) => <View key={it.id} style={{ width: '47.5%', marginBottom: 6 }}><CatalogTile item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} /></View>)}
+              {(featured.data?.latest ?? featured.data?.items ?? []).slice(0, 12).map((it) => <View key={it.id} style={{ width: '47.5%', marginBottom: 6 }}><CatalogTile item={it} owned={owned.get(it.id) ?? 0} onOpen={() => open(it.id)} onAdd={() => add(it.id)} /></View>)}
             </View>
-          )}
+          </>}
         </>
       ) : search.isLoading ? <Loading /> : search.error ? <ErrorBox message={(search.error as Error).message} onRetry={() => search.refetch()} /> : !items.length ? (
         <Empty icon="search" title={t('ex.noResults', { q: dq })} body={t('ex.noResultsBody')} />

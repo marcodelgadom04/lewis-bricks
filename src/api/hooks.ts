@@ -11,7 +11,7 @@ export const useSearch = (q: string, type: string) => useQuery({
   queryKey: ['search', q, type], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
   queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
 });
-export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
+export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ popular: (Item & { owners: number })[]; latest: Item[]; items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`),
   // Mientras el servidor calcula la estimación de mercado (10–30 s), vuelve a consultar cada 10 s (máx. ~2 min).
   refetchInterval: (q) => (q.state.data?.market?.stale && q.state.dataUpdateCount < 12 ? 10_000 : false) });

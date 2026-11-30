@@ -183,6 +183,7 @@ const es = {
   // Explorar
   'ex.placeholder': 'Nombre o código, p. ej. 75192',
   'ex.popular': 'Populares',
+  'ex.popularHint': 'Lo que más coleccionistas de Lewis Bricks tienen (3 o más personas).',
   'ex.new': 'Novedades del catálogo',
   'ex.hint': 'Escribe el número impreso en la caja o escanea el set o la minifigura.',
   'ex.noResults': 'Sin resultados para “{q}”',
@@ -674,6 +675,7 @@ const en: Record<TKey, string> = {
 
   'ex.placeholder': 'Name or code, e.g. 75192',
   'ex.popular': 'Popular',
+  'ex.popularHint': 'What most Lewis Bricks collectors own (3 or more people).',
   'ex.new': 'New in the catalog',
   'ex.hint': 'Type the number printed on the box or scan the set or minifigure.',
   'ex.noResults': 'No results for “{q}”',
