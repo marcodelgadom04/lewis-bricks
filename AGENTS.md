@@ -66,6 +66,7 @@ Este archivo es obligatorio para cualquier agente o persona que modifique la app
 | `ValueStat` | Tarjeta de total en Colección | Valor de lanzamiento y Lo que pagaste, con cuánto cubre ("1 de 2 sets") |
 | `PriceReference` | Valor de referencia del detalle | BrickLink, estimación nuevo/usado con rango, lanzamiento convertido, aviso, fecha y fuentes |
 | `FadeSwap` | Fundido al cambiar filtro, pestaña o vista | `swapKey` = estado que cambia |
+| `MoneyField` | Importes (pagado, venta) | Teclado numérico; solo dígitos y un punto (2 decimales); separador de miles; símbolo y código de la moneda del usuario. Valor crudo con `cleanMoney`/`formatMoneyInput`. Nunca un `Field` libre para dinero |
 | `ConfirmModal` | Modal centrado para confirmar algo que no se deshace (eliminar cuenta) | `destructive`, `loading`, `error`. Igual en iOS, Android y web |
 | `MonthField` / `monthLabel()` | Mes y año (fecha de compra) | Botón que abre una hoja inferior con año ‹ › y 12 meses; sin meses futuros; "No lo sé" = null. Nunca un campo de texto para fechas |
 | `confirmAction()` | Confirmar acciones destructivas o importantes | `Alert` nativo; en web `window.confirm` (Alert con botones no hace nada en web) |

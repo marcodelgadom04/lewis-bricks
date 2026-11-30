@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useDeleteCopy, useUpdateCopy, useItem } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Btn, Field, monthLabel, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel } from '@/components/ui';
+import { Btn, Field, monthLabel, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel, MoneyField } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 
 export default function CopyScreen() {
@@ -54,7 +54,7 @@ export default function CopyScreen() {
       <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, paddingBottom: 12 }}>
         <KV rows={rows} />
         {draft == null ? <Btn variant="ghost" label={t('copy.editPaid')} onPress={() => setDraft(cp.paid != null && (!cp.paidCurrency || cp.paidCurrency === getCurrency()) ? String(cp.paid) : '')} /> : <>
-          <Field label={t('copy.paidInput', { currency: getCurrency() })} value={draft} onChange={setDraft} keyboardType="decimal-pad" />
+          <MoneyField label={t('copy.paidLabel')} value={draft} onChange={setDraft} currency={getCurrency()} />
           {amount === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
           {update.error ? <ErrorBox message={update.error.message} /> : null}
           <Btn label={t('edit.save')} loading={update.isPending} disabled={amount === undefined} onPress={() => amount !== undefined && update.mutate({ paid: amount }, { onSuccess: () => setDraft(null) })} />

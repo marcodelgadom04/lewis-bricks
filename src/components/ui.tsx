@@ -9,6 +9,7 @@ import { type as typeScale, radius, touch } from '@/theme/tokens';
 import { Icons, type IconName } from './icons';
 import type { Copy, Item, Collector, Post, PublicCopy, ItemDetail, MarketEstimate, OwnEstimate } from '@/api/types';
 import { getCurrency } from '@/lib/currency';
+import { cleanMoney, formatMoneyInput } from '@/lib/copyDisplay';
 import { getLanguage, locale, t, useT, type TKey } from '@/lib/i18n';
 
 export const MIN_TOUCH = Platform.OS === 'android' ? touch.android : touch.ios;
@@ -601,7 +602,7 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   const { c } = useTheme();
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
-export function Field({ tight, testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { tight?: boolean; testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
+export function Field({ prefix, suffix, tight, testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { prefix?: string; suffix?: string; tight?: boolean; testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
   const { c } = useTheme(); const { t } = useT(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
   const form = React.useContext(FormScroll); const box = useRef<any>(null);
   const revealOnFocus = () => {
@@ -624,7 +625,9 @@ export function Field({ tight, testID, label, value, onChange, placeholder, mult
         <TextInput testID={testID} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure && !show} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}
           autoCorrect={secure ? false : undefined} textContentType={secure ? 'password' : undefined}
           onFocus={() => { setF(true); revealOnFocus(); }} onBlur={() => setF(false)} accessibilityLabel={label}
-          style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingLeft: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none' } as any} />
+          style={{ minHeight: multiline ? 96 : 52, borderRadius: 12, borderWidth: 1, borderColor: f ? c.text : c.border, backgroundColor: c.surface, color: c.text, fontFamily: 'IBMPlexSans_400Regular', fontSize: 16, paddingLeft: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, textAlignVertical: multiline ? 'top' : 'center', outlineStyle: 'none', ...(prefix ? { paddingLeft: 14 + prefix.length * 10 + 6 } : {}), ...(suffix ? { paddingRight: 14 + suffix.length * 10 + 6 } : {}) } as any} />
+        {prefix ? <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: 0, bottom: 0, justifyContent: 'center' }}><T v="code" color={c.text2}>{prefix}</T></View> : null}
+        {suffix ? <View pointerEvents="none" style={{ position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' }}><T v="code" color={c.text2}>{suffix}</T></View> : null}
         {secure ? (
           <Pressable accessibilityRole="button" accessibilityLabel={show ? t('ui.hidePassword') : t('ui.showPassword')} onPress={() => { tap(); setShow(!show); }} hitSlop={4}
             style={{ position: 'absolute', right: 4, top: 4, bottom: 4, width: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -791,4 +794,13 @@ export function MonthField({ label, value, onChange, hint }: { label: string; va
       </Modal>
     </View>
   );
+}
+
+/**
+ * Campo de dinero: teclado numérico, solo acepta dígitos y un punto (2 decimales) y muestra separador de miles
+ * con el símbolo y el código de la moneda del usuario ("$ 16,500.50 MXN"). `value`/`onChange` usan el valor crudo ("16500.5").
+ */
+export function MoneyField({ label, value, onChange, currency, hint, testID }: { label: string; value: string; onChange: (raw: string) => void; currency: string; hint?: string; testID?: string }) {
+  return <Field testID={testID} label={label} value={formatMoneyInput(value)} onChange={(s) => onChange(cleanMoney(s.replace(/,/g, '')))} keyboardType="decimal-pad"
+    prefix={CUR_SYMBOL[currency] ?? '$'} suffix={currency} placeholder="0.00" hint={hint} />;
 }

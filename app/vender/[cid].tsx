@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/theme';
 import { useT } from '@/lib/i18n';
 import { getCurrency } from '@/lib/currency';
 import { purchaseAmount } from '@/lib/copyDisplay';
-import { Btn, ErrorBox, Field, FormScrollView, IconBtn, Photo, SheetFooter, SheetKeyboard, T, displayName } from '@/components/ui';
+import { Btn, ErrorBox, Field, FormScrollView, IconBtn, Photo, SheetFooter, SheetKeyboard, T, displayName, MoneyField } from '@/components/ui';
 
 /** Marca un ejemplar como vendido: sale de la colección y de los totales, y queda en Vendidos. El precio es opcional y privado. */
 export default function Vender() {
@@ -27,7 +27,7 @@ export default function Vender() {
         <IconBtn name="close" label={t('common.close')} onPress={() => router.back()} />
       </View>
       <View style={{ flex: 1, overflow: 'hidden' }}><FormScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: ins.bottom + 24 }}>
-        <Field label={t('sell.price', { currency: getCurrency() })} value={text} onChange={setText} keyboardType="decimal-pad" hint={t('sell.hint')} />
+        <MoneyField label={t('sell.priceLabel')} value={text} onChange={setText} currency={getCurrency()} hint={t('sell.hint')} />
         {price === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
         {upd.error ? <ErrorBox message={(upd.error as Error).message} /> : null}
       </FormScrollView></View>

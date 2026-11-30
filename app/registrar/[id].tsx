@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/theme';
 import type { Condition, Copy, Integrity, Presentation } from '@/api/types';
 import { useCol } from '@/store/ui';
 import { useT } from '@/lib/i18n';
-import { Btn, MonthField, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView } from '@/components/ui';
+import { Btn, MonthField, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView, MoneyField } from '@/components/ui';
 
 export default function Registrar() {
   // Con cid edita un ejemplar existente (mismo formulario, precargado); sin cid registra uno nuevo.
@@ -136,7 +136,7 @@ export default function Registrar() {
           <Field label={t('reg.detailsOpt')} value={details} onChange={setDetails} placeholder={t('reg.detailsPh')} multiline maxLength={300} />
         </> : null}
         {it.type === 'part' ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}><View><T v="label">{t('copy.quantity')}</T><T v="caption">{it.color ?? ''}</T></View><Stepper value={qty} min={1} max={9999} onChange={setQty} label={t('copy.quantity')} /></View> : null}
-        <Field label={t('copy.paidInput', { currency: getCurrency() })} value={paidText} onChange={setPaidText} keyboardType="decimal-pad" />
+        <MoneyField label={t('copy.paidLabel')} value={paidText} onChange={setPaidText} currency={getCurrency()} />
         {paid === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
         <MonthField label={t('reg.boughtWhen')} value={bought} onChange={setBought} hint={t('reg.boughtHint')} />
         <Field label={t('reg.notePrivate')} value={note} onChange={setNote} placeholder={t('reg.notePh')} maxLength={500} />
