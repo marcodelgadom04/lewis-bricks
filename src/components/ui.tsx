@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/theme';
 import { type as typeScale, radius, touch } from '@/theme/tokens';
 import { Icons, type IconName } from './icons';
-import type { Copy, Item, Collector, Post, PublicCopy, ItemDetail, MarketEstimate } from '@/api/types';
+import type { Copy, Item, Collector, Post, PublicCopy, ItemDetail, MarketEstimate, OwnEstimate } from '@/api/types';
 import { getCurrency } from '@/lib/currency';
 import { getLanguage, locale, t, useT, type TKey } from '@/lib/i18n';
 
@@ -553,13 +553,25 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
   if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push([t('price.blNew'), <Price value={it.prices.nuevo?.avg} />], [t('price.blUsed'), <Price value={it.prices.usado?.avg} />]);
   if (m) rows.push(row(t('price.estNew'), m.nuevo), row(t('price.estUsed'), m.usado));
   const com = (e: { avg: number; count: number } | null | undefined): React.ReactNode => <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e!.avg)}</T><T v="caption">{t('price.communityCount', { n: e!.count })}</T></View>;
-  if (it.community?.nuevo) rows.push([t('price.communityNew'), com(it.community.nuevo)]);
-  if (it.community?.usado) rows.push([t('price.communityUsed'), com(it.community.usado)]);
+  // Estimado propio de Lewis Bricks: lanzamiento + lo que pagaron y vendieron los usuarios (lo reciente pesa más).
+  const own = (e: OwnEstimate): React.ReactNode => <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e.avg)}</T><T v="caption">{e.basis === 'lanzamiento' ? t('price.ownBasisLaunch') : t('price.ownBasisUsers', { n: e.users })}</T></View>;
+  if (it.estimate?.nuevo) rows.push([t('price.ownNew'), own(it.estimate.nuevo)]);
+  if (it.estimate?.usado) rows.push([t('price.ownUsed'), own(it.estimate.usado)]);
+  else if (!it.estimate) { // piezas: precio de la comunidad
+    if (it.community?.nuevo) rows.push([t('price.communityNew'), com(it.community.nuevo)]);
+    if (it.community?.usado) rows.push([t('price.communityUsed'), com(it.community.usado)]);
+  }
   if (it.retail) rows.push([t('price.retail'), <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
   if (!rows.length) return <T v="caption">{t('price.none')}</T>;
   return (
     <View>
       <KV rows={rows} />
+      {it.estimate?.nuevo || it.estimate?.usado ? (
+        <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <Icon name="alert" size={20} color={c.text2} />
+          <T v="caption" style={{ flex: 1 }}>{t('price.ownNotice')}</T>
+        </View>
+      ) : null}
       {m ? (
         <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
@@ -589,7 +601,7 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
   const { c } = useTheme();
   return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
-export function Field({ testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
+export function Field({ tight, testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { tight?: boolean; testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
   const { c } = useTheme(); const { t } = useT(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
   const form = React.useContext(FormScroll); const box = useRef<any>(null);
   const revealOnFocus = () => {
@@ -606,7 +618,7 @@ export function Field({ testID, label, value, onChange, placeholder, multiline, 
     setTimeout(pass, 350); setTimeout(pass, 750);
   };
   return (
-    <View ref={box} collapsable={false} style={{ marginTop: 18, gap: 6 }}>
+    <View ref={box} collapsable={false} style={{ marginTop: tight ? 8 : 18, gap: 6 }}>
       <T v="label">{label}</T>
       <View>
         <TextInput testID={testID} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} multiline={multiline} secureTextEntry={secure && !show} keyboardType={keyboardType} autoCapitalize={autoCapitalize} maxLength={maxLength}

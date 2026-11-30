@@ -1,4 +1,4 @@
-import { purchaseAmount, registeredDate } from '@/lib/copyDisplay';
+import { monthText, purchaseAmount, registeredDate } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React from 'react';
 import { View } from 'react-native';
@@ -34,7 +34,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push([t('fil.integrity'), cp.integrity === 'incompleto' ? red(lbl('fig.incompleto')) : cp.integrity === 'completo' ? lbl('fig.completo') : lbl('sin revisar')], [t('copy.cameWith'), cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : t('copy.loose')]); if (cp.details) rows.push([t('copy.details'), cp.details]); }
   if (cp.type === 'part') rows.push([t('copy.quantity'), <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push([t('copy.note'), cp.note]);
-  rows.push([t('copy.paid'), cp.paid != null ? <T v="code">{cp.paid.toLocaleString(undefined, { maximumFractionDigits: 2 })} {cp.paidCurrency ?? getCurrency()}</T> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
+  rows.push([t('copy.paid'), cp.paid != null ? <T v="code">{cp.paid.toLocaleString(undefined, { maximumFractionDigits: 2 })} {cp.paidCurrency ?? getCurrency()}</T> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), cp.purchasedAt ? <T v="code">{monthText(cp.purchasedAt)}</T> : t('copy.paidMissing')], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -60,7 +60,7 @@ export default function CopyScreen() {
           <Btn label={t('edit.save')} loading={update.isPending} disabled={amount === undefined} onPress={() => amount !== undefined && update.mutate({ paid: amount }, { onSuccess: () => setDraft(null) })} />
           <Btn variant="ghost" label={t('common.cancel')} onPress={() => setDraft(null)} />
         </>}
-        {cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{t(cp.valuation.source === 'comunidad' ? 'price.communityNotice' : 'price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
+        {cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{t(cp.valuation.source === 'estimado_propio' ? 'price.ownNotice' : cp.valuation.source === 'comunidad' ? 'price.communityNotice' : 'price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
       </View>
       <SplitLabel icon="pencil" label={t('copy.update')} />
       {update.error ? <ErrorBox message={(update.error as Error).message} /> : null}

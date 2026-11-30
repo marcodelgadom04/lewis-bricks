@@ -45,14 +45,15 @@ function Login() {
     <View style={{ flex: 1, backgroundColor: '#15181B' }}>
       <LinearGradient colors={['#23282D', '#15181B']} style={{ position: 'absolute', inset: 0 } as any} />
       <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1 }}>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: ins.top + 24, paddingBottom: ins.bottom + 16 }} keyboardShouldPersistTaps="handled">
-          <View style={{ alignItems: 'center', gap: 10, marginBottom: 24 }}>
-            <Image source={require('../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 20 }} accessibilityLabel="Lewis Bricks" />
-            <T v="display" color={PAPER} center>Lewis Bricks</T>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: ins.top + 8, paddingBottom: ins.bottom + 12 }} keyboardShouldPersistTaps="handled">
+          {/* Compacto para que el login quepa en pantalla sin desplazarse. */}
+          <View style={{ alignItems: 'center', gap: 6, marginBottom: 14 }}>
+            <Image source={require('../assets/icon.png')} style={{ width: 60, height: 60, borderRadius: 15 }} accessibilityLabel="Lewis Bricks" />
+            <T v="title" color={PAPER} center>Lewis Bricks</T>
             <T v="caption" color="#A6ADB4" center style={{ maxWidth: 300 }}>{t('login.tagline')}</T>
           </View>
 
-          <Glass radius={28} scheme="dark" style={{ padding: 16, gap: 10 }}>
+          <Glass radius={28} scheme="dark" style={{ padding: 14, gap: 8 }}>
             <Segmented label={t('login.access')} value={mode} onChange={(m) => { setMode(m); setErr(''); }} options={[['login', t('login.signIn')], ['register', t('login.register')]]} />
             {Platform.OS === 'ios' && social.appleAvailable ? (
               <AppleAuthentication.AppleAuthenticationButton key={mode}
@@ -64,23 +65,23 @@ function Login() {
               <GoogleMark /><T v="callout" style={{ fontWeight: '600' }}>{social.loading === 'google' ? t('login.connecting') : reg ? t('login.googleRegister') : t('login.googleContinue')}</T>
             </Pressable>
             {social.error ? <ErrorBox message={social.error} /> : null}
-            <T v="caption" center style={{ marginTop: 4 }}>{reg ? t('login.regHint') : t('login.orEmail')}</T>
+            <T v="caption" center>{reg ? t('login.regHint') : t('login.orEmail')}</T>
 
             {reg && <>
-              <Field label={t('common.name')} value={name} onChange={setName} autoCapitalize="words" />
-              <Field label={t('common.username')} value={username} onChange={(s) => setUsername(s.toLowerCase())} autoCapitalize="none" hint={t('common.usernameHint')} />
+              <Field tight label={t('common.name')} value={name} onChange={setName} autoCapitalize="words" />
+              <Field tight label={t('common.username')} value={username} onChange={(s) => setUsername(s.toLowerCase())} autoCapitalize="none" hint={t('common.usernameHint')} />
             </>}
-            <Field testID="login-email" label={t('common.email')} value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
-            <Field testID="login-password" label={t('common.password')} value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? t('common.minPassword') : undefined} />
+            <Field tight testID="login-email" label={t('common.email')} value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <Field tight testID="login-password" label={t('common.password')} value={password} onChange={setPassword} secure autoCapitalize="none" hint={reg ? t('common.minPassword') : undefined} />
             {err ? <ErrorBox message={err} /> : null}
-            <Btn label={reg ? t('login.registerEmail') : t('login.signIn')} onPress={submit} loading={busy} disabled={!email || !password || (reg && (!name || !username))} style={{ marginTop: 8 }} />
+            <Btn label={reg ? t('login.registerEmail') : t('login.signIn')} onPress={submit} loading={busy} disabled={!email || !password || (reg && (!name || !username))} style={{ marginTop: 4 }} />
             {!reg ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('login.forgot')} onPress={() => router.push({ pathname: '/recuperar', params: { email } })} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <T v="callout" color={PAPER} style={{ textDecorationLine: 'underline' }}>{t('login.forgot')}</T>
               </Pressable>
             ) : null}
           </Glass>
-          <T v="caption" color="#8B9299" center style={{ marginTop: 16 }}>{t('login.legal')}</T>
+          <T v="caption" color="#8B9299" center style={{ marginTop: 10 }}>{t('login.legal')}</T>
         </ScrollView>
       </KeyboardAvoidingView>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: '#15181B', opacity: 0.96 }} />

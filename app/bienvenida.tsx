@@ -41,8 +41,8 @@ function Welcome() {
           <T v="caption" color="#A6ADB4" center style={{ maxWidth: 320 }}>{t('welcome.body')}</T>
         </View>
         <Glass radius={28} scheme="dark" style={{ padding: 16, paddingTop: 0 }}>
-          <ChoiceGroup label={t('welcome.lang')} value={prefs.language} onChange={(language) => setPrefs((p) => ({ ...p, language }))} options={[['es', 'Español', 'México'], ['en', 'English', 'US']]} />
-          <ChoiceGroup label={t('welcome.cur')} value={prefs.currency} onChange={(currency) => setPrefs((p) => ({ ...p, currency }))} options={[['MXN', `${t('welcome.mxn')} (MXN)`, '$'], ['USD', `${t('welcome.usd')} (USD)`, 'US$']]} />
+          <ChoiceGroup label={t('welcome.lang')} value={prefs.language} onChange={(language) => setPrefs((p) => ({ ...p, language }))} options={[['es', 'Español'], ['en', 'English']]} />
+          <ChoiceGroup label={t('welcome.cur')} value={prefs.currency} onChange={(currency) => setPrefs((p) => ({ ...p, currency }))} options={[['MXN', `${t('welcome.mxn')} · MXN`], ['USD', `${t('welcome.usd')} · USD`]]} />
           <T v="caption" style={{ marginTop: 14 }}>{t('common.estimatesNote')}</T>
           {upd.isError ? <View style={{ marginTop: 10 }}><ErrorBox message={t('welcome.err')} /></View> : null}
           <Btn label={t('welcome.go')} loading={upd.isPending} onPress={save} style={{ marginTop: 16 }} />

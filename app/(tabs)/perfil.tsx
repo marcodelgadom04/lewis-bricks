@@ -86,7 +86,7 @@ export default function Perfil() {
         <View style={{ padding: 14, gap: 8 }}><View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="globe" size={20} /><T v="callout">{t('prof.currency')}</T></View>
           <Segmented label={t('prof.currency')} value={s.currency ?? 'MXN'} onChange={(currency) => upd.mutate({ currency })} options={[['MXN', t('prof.pesos')], ['USD', t('prof.dollars')]]} />
           <T v="caption">{t('prof.currencyNote')}</T></View>
-        <Row icon="collection" label={t('prof.priceSource')} value={server.data?.bricklink ? 'BrickLink' : server.data?.market?.configured ? t('prof.ownEstimate') : t('prof.noPriceSource')} />
+        <Row icon="collection" label={t('prof.priceSource')} value={server.data?.bricklink ? 'BrickLink' : t('prof.ownEstimate')} />
         <Row icon="download" label={t('prof.export')} value="CSV" onPress={async () => {
           const r = await fetch(`${API_URL}/me/export.csv`, { headers: { Authorization: `Bearer ${useAuth.getState().token}` } });
           if (Platform.OS === 'web') { const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'lewis-bricks.csv'; a.click(); }
