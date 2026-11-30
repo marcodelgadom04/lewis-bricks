@@ -50,7 +50,7 @@ export default function ItemScreen() {
       {mine.length ? <><SplitLabel label={t('item.yourCopies', { n: mine.length })} />{mine.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: cp.cid } })} />)}</> : null}
       {it.type === 'set' && it.minifigs.length ? <>
         <SplitLabel icon="fig" label={t('item.setFigs', { n: it.minifigCount })} />
-        <Btn label={t('cam.scanSetFig')} icon="camera" variant="secondary" onPress={() => router.push({ pathname: '/camara', params: { setId: it.id } })} />
+        <Btn label={t('cam.scanSetFig')} style={{ marginBottom: 16, flexShrink: 0 }} icon="camera" variant="secondary" onPress={() => router.push({ pathname: '/camara', params: { setId: it.id } })} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ marginHorizontal: -16 }}>
           <View style={{ width: 6 }} />
           {it.minifigs.map((f) => <View key={f.id} style={{ width: 120 }}><GridTile item={f} hideCode title={displayName(f)} sub={f.quantity > 1 ? `× ${f.quantity}` : f.code} owned={!!col.data?.items.some((x) => x.catalogId === f.id)} onPress={() => router.push({ pathname: '/item/[id]', params: { id: f.id } })} /></View>)}
