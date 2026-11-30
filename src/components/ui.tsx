@@ -296,7 +296,7 @@ export function Avatar({ name, color, size = 40 }: { name: string; color: string
   const ini = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontFamily: 'Sora_600SemiBold', fontSize: size * 0.36 }}>{ini}</Text></View>;
 }
-export function SearchField({ value, onChange, placeholder, onCamera, autoFocus, compact, onFocus, onBlur, inputRef }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; autoFocus?: boolean; compact?: boolean; onFocus?: () => void; onBlur?: () => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> }) {
+export function SearchField({ value, onChange, onSubmit, placeholder, onCamera, autoFocus, compact, onFocus, onBlur, inputRef }: { value: string; onChange: (s: string) => void; placeholder: string; onCamera?: () => void; onSubmit?: () => void; autoFocus?: boolean; compact?: boolean; onFocus?: () => void; onBlur?: () => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> }) {
   const { c } = useTheme(); const { t } = useT();
   const [focus, setFocus] = React.useState(false);
   const h = compact ? MIN_TOUCH : 52;
@@ -304,7 +304,7 @@ export function SearchField({ value, onChange, placeholder, onCamera, autoFocus,
     <View style={{ flexDirection: 'row', gap: 8, flex: compact ? 1 : undefined }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: h, paddingLeft: 14, paddingRight: 4, borderRadius: compact && Platform.OS === 'android' ? 24 : compact ? 12 : 14, backgroundColor: c.surface, borderWidth: 1, borderColor: focus ? c.text : c.border }}>
         <Icon name="search" size={compact ? 20 : 24} color={c.text2} />
-        <TextInput ref={inputRef} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+        <TextInput ref={inputRef} onSubmitEditing={onSubmit} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} autoFocus={autoFocus} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           onFocus={() => { setFocus(true); onFocus?.(); }} onBlur={() => { setFocus(false); onBlur?.(); }} accessibilityLabel={placeholder}
           style={{ flex: 1, minHeight: h - 4, color: c.text, fontFamily: 'IBMPlexSans_500Medium', fontSize: compact ? 15 : 17, outlineStyle: 'none' } as any} />
         {value ? <IconBtn name="close" size={20} label={t('ui.clearSearch')} onPress={() => onChange('')} /> : null}

@@ -3,7 +3,7 @@ import { useDebounced } from '@/lib/useDebounced';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useFeatured, useSearch } from '@/api/hooks';
-import { CatalogTile, Chip, Empty, ErrorBox, FadeSwap, Loading, Screen, SearchField, T, animateLayout } from '@/components/ui';
+import { Btn, CatalogTile, Chip, Empty, ErrorBox, FadeSwap, Loading, Screen, SearchField, T, animateLayout } from '@/components/ui';
 import { useT, type TKey } from '@/lib/i18n';
 
 const TYPES: [string, TKey, any][] = [['all', 'common.all', undefined], ['set', 'common.sets', 'set'], ['fig', 'common.minifigs', 'fig'], ['part', 'common.parts', 'part']];
@@ -16,7 +16,8 @@ export default function Explorar() {
     if (scanQuery) { setQ(scanQuery); setType('all'); }
   }, [scanQuery]);
   const dq = useDebounced(q, 250);
-  const search = useSearch(dq, type);
+  const [submitted, setSubmitted] = useState('');
+  const search = useSearch(dq, type, !!submitted && submitted === dq && dq === q);
   const featured = useFeatured(type);
   const col = useCollection();
   const owned = useMemo(() => { const m = new Map<string, number>(); col.data?.items.forEach((i) => m.set(i.catalogId, (m.get(i.catalogId) ?? 0) + 1)); return m; }, [col.data]);
@@ -26,7 +27,7 @@ export default function Explorar() {
   return (
     <Screen>
       <T v="display" style={{ marginTop: 10, marginBottom: 14 }} accessibilityRole="header">{t('tabs.explore')}</T>
-      <SearchField value={q} onChange={setQ} placeholder={t('ex.placeholder')} onCamera={() => router.push('/camara')} />
+      <SearchField value={q} onChange={text => { setSubmitted(''); setQ(text); }} onSubmit={() => setSubmitted(q)} placeholder={t('ex.placeholder')} onCamera={() => router.push('/camara')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
         {TYPES.map(([v, l, ic]) => <Chip key={v} label={t(l)} icon={ic} selected={type === v} onPress={() => { if (v === type) return; animateLayout(); setType(v); }} />)}
       </ScrollView>
@@ -50,7 +51,7 @@ export default function Explorar() {
           </>}
         </>
       ) : search.isLoading ? <Loading /> : search.error ? <ErrorBox message={(search.error as Error).message} onRetry={() => search.refetch()} /> : !items.length ? (
-        <Empty icon="search" title={t('ex.noResults', { q: dq })} body={t('ex.noResultsBody')} />
+        <><Empty icon="search" title={t('ex.noResults', { q: dq })} body={t('ex.noResultsBody')} />{submitted !== q && <Btn label={t('ex.smartSearch')} variant="secondary" onPress={() => setSubmitted(q)} />}</>
       ) : (
         <>
           <T v="label" style={{ marginTop: 22, marginBottom: 10 }} accessibilityLiveRegion="polite">{items.length} {items.length === 1 ? t('common.result1') : t('common.resultN')}</T>

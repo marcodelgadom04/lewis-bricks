@@ -181,6 +181,7 @@ const es = {
   'rec.social': 'Si creaste tu cuenta con Apple o Google, también puedes usar este paso para ponerle una contraseña.',
 
   // Explorar
+  'ex.smartSearch': 'Interpretar mi búsqueda',
   'ex.placeholder': 'Nombre o código, p. ej. 75192',
   'ex.popular': 'Populares',
   'ex.popularHint': 'Lo que más coleccionistas de Lewis Bricks tienen (3 o más personas).',
@@ -673,6 +674,7 @@ const en: Record<TKey, string> = {
   'rec.resend': 'Resend code',
   'rec.social': 'If you created your account with Apple or Google, you can also use this step to set a password.',
 
+  'ex.smartSearch': 'Interpret my search',
   'ex.placeholder': 'Name or code, e.g. 75192',
   'ex.popular': 'Popular',
   'ex.popularHint': 'What most Lewis Bricks collectors own (3 or more people).',

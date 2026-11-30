@@ -3,7 +3,7 @@ export type Condition = 'nuevo' | 'usado';
 export type Presentation = 'sellado' | 'armado' | 'desarmado';
 export type Integrity = 'completo' | 'incompleto' | 'sin revisar';
 
-export type Item = { bricklinkId?: string | null; traits?: string | null; id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
+export type Item = { searchAliases?: string; bricklinkId?: string | null; traits?: string | null; id: string; code: string; type: ItemType; name: string; nameEs: string | null; theme: string; year: number | null; pieces: number | null; minifigCount: number; imgUrl: string | null; color: string | null; colorHex: string | null };
 export type Price = { condition: Condition; avg: number | null; min: number | null; max: number | null; qty: number | null; currency: string; source: 'bricklink'; fetchedAt: string };
 /** Precio de lanzamiento en la tienda oficial (Brickset), en su moneda original. */
 export type Retail = { amount: number; currency: 'USD' | 'GBP' | 'CAD' | 'EUR'; region: 'US' | 'UK' | 'CA' | 'DE'; firstAvailable: string | null; source: 'brickset'; converted?: number | null; convertedCurrency?: 'MXN' | 'USD' };

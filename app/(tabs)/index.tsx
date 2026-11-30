@@ -11,7 +11,10 @@ import { registeredDate } from '@/lib/copyDisplay';
 import { Btn, CheckRow, Chip, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, SearchField, Segmented, T, ThemeFolder, ValueStat, ViewToggle, FadeSwap, animateLayout, copySub, displayName, mxn, tap } from '@/components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const matches = (cp: Copy, s: string) => !s || norm(`${displayName(cp.item)} ${cp.item.name} ${cp.item.code} ${cp.item.theme}`).includes(s);
+const matches = (cp: Copy, s: string) => {
+  const text = norm([displayName(cp.item), cp.item.name, cp.item.code, cp.item.theme, cp.item.searchAliases, cp.item.traits].filter(Boolean).join(' ')).replace(/-/g, '');
+  return s.replace(/-/g, '').split(/\s+/).filter(word => !['de','la','del','of','the'].includes(word)).every(word => text.includes(word));
+};
 
 /**
  * Mi colección. El buscador y los filtros rápidos quedan fijos arriba (fuera del scroll):

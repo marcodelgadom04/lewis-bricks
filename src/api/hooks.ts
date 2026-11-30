@@ -7,9 +7,9 @@ import { useAuth } from '@/store/auth';
 /** Qué servicios tiene configurados el servidor (sin datos privados). Se usa para mostrar avisos legales que aplican. */
 export const useServerInfo = () => useQuery({ queryKey: ['health'], queryFn: () => api<{ bricklink: boolean; market?: { configured: boolean } }>('/health'), staleTime: 3600_000 });
 export const useMe = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['me'], queryFn: () => api<User>('/me'), enabled: !!token }); };
-export const useSearch = (q: string, type: string) => useQuery({
-  queryKey: ['search', q, type], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
-  queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
+export const useSearch = (q: string, type: string, interpret = false) => useQuery({
+  queryKey: ['search', q, type, interpret], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
+  queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${interpret ? '&interpret=1' : ''}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
 });
 export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ popular: (Item & { owners: number })[]; latest: Item[]; items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`),
