@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useDeleteCopy, useUpdateCopy, useItem } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Btn, Field, monthLabel, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel, MoneyField } from '@/components/ui';
+import { Btn, Field, monthLabel, CheckRow, ErrorBox, Icon, confirmAction, IconBtn, KV, Loading, Photo, Price, PriceReference, Screen, SplitLabel, T, displayName, lbl, mxn, typeLabel, MoneyField } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 
 export default function CopyScreen() {
@@ -35,7 +35,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push([t('fil.integrity'), cp.integrity === 'incompleto' ? red(lbl('fig.incompleto')) : cp.integrity === 'completo' ? lbl('fig.completo') : lbl('sin revisar')], [t('copy.cameWith'), cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : t('copy.loose')]); if (cp.details) rows.push([t('copy.details'), cp.details]); }
   if (cp.type === 'part') rows.push([t('copy.quantity'), <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push([t('copy.note'), cp.note]);
-  rows.push([t('copy.paid'), cp.paid != null ? <T v="code">{cp.paid.toLocaleString(undefined, { maximumFractionDigits: 2 })} {cp.paidCurrency ?? getCurrency()}</T> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), <T style={{ fontWeight: '500', textTransform: 'capitalize' }}>{monthLabel(cp.purchasedAt)}</T>], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
+  rows.push([t('copy.paid'), cp.paid != null ? <Money amount={cp.paid} currency={cp.paidCurrency ?? getCurrency()} /> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), <T style={{ fontWeight: '500', textTransform: 'capitalize' }}>{monthLabel(cp.purchasedAt)}</T>], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -53,8 +53,8 @@ export default function CopyScreen() {
         </View>
       ) : null}
       <SplitLabel icon="privacy" label={t('copy.mine')} />
-      <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, paddingBottom: 12 }}>
-        <KV rows={rows} />
+      <View style={{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 12 }}>
+        <KV rows={rows} bare />
         {draft == null ? <Btn variant="ghost" label={t('copy.editPaid')} onPress={() => setDraft(cp.paid != null && (!cp.paidCurrency || cp.paidCurrency === getCurrency()) ? String(cp.paid) : '')} /> : <>
           <MoneyField label={t('copy.paidLabel')} value={draft} onChange={setDraft} currency={getCurrency()} />
           {amount === undefined ? <ErrorBox message={t('copy.invalidPaid')} /> : null}
@@ -62,8 +62,13 @@ export default function CopyScreen() {
           <Btn label={t('edit.save')} loading={update.isPending} disabled={amount === undefined} onPress={() => amount !== undefined && update.mutate({ paid: amount }, { onSuccess: () => setDraft(null) })} />
           <Btn variant="ghost" label={t('common.cancel')} onPress={() => setDraft(null)} />
         </>}
-        {cp.valuation.estimated ? <T v="caption" style={{ marginTop: 10 }}>{t(cp.valuation.source === 'estimado_propio' ? 'price.ownNotice' : cp.valuation.source === 'comunidad' ? 'price.communityNotice' : 'price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
+        {cp.valuation.estimated && cp.type === 'part' ? <T v="caption" style={{ marginTop: 10 }}>{t(cp.valuation.source === 'comunidad' ? 'price.communityNotice' : 'price.estimateNotice')}</T> : null}<T v="caption" style={{ marginTop: 10 }}>{t('copy.onlyYou')}</T>
       </View>
+      {cp.type !== 'part' && detail.data ? <>
+        {/* Valor de referencia de nuevo y usado; se marca el que corresponde a tu ejemplar (la valuación de arriba usa ese). */}
+        <SplitLabel icon="tag" label={t('item.refValue')} />
+        <PriceReference it={detail.data} mine={cp.condition} />
+      </> : null}
       <SplitLabel icon="pencil" label={t('copy.update')} />
       {update.error ? <ErrorBox message={(update.error as Error).message} /> : null}
       <View style={{ gap: 8 }}>
@@ -89,4 +94,12 @@ export default function CopyScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Importe en una sola línea: "$2,400 MXN". */
+function Money({ amount, currency }: { amount: number; currency: string }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+    <T v="price" lines={1}>{`${currency === 'USD' ? 'US$' : '$'}${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}</T>
+    <T v="currency">{currency}</T>
+  </View>;
 }

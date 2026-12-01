@@ -142,7 +142,7 @@ function Camara() {
           </ScrollView>
           <View style={{ gap: 8, marginTop: 6 }}>
             {pick && ownedCopy(pick) ? <Btn label={t('cam.viewOwned')} variant="secondary" onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: ownedCopy(pick)! } })} /> : null}
-            <Btn label={pick && ownedCopy(pick) ? t('common.addAnother') : t('cam.yes')} disabled={!pick} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick } })} />
+            <Btn label={pick && ownedCopy(pick) ? t('common.addAnother') : t('cam.yes')} disabled={!pick} icon="check" onPress={() => pick && router.replace({ pathname: '/registrar/[id]', params: { id: pick, from: 'camara', ...(setId ? { setId } : {}) } })} />
             <View style={{ flexDirection: 'row', gap: 8 }}><Btn label={t('cam.retake')} variant="secondary" onPress={retake} style={{ flex: 1 }} /><Btn label={t('cam.manual')} variant="secondary" onPress={manual} style={{ flex: 1 }} /></View>
           </View>
         </View>

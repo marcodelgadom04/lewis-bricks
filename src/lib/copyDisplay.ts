@@ -25,7 +25,8 @@ export function purchaseMonth(input: string): string | null | undefined {
   const month = Number(m[1]); const year = Number(m[2]);
   if (month < 1 || month > 12 || year < 1949) return undefined;
   const ym = `${year}-${String(month).padStart(2, '0')}`;
-  return ym <= new Date().toISOString().slice(0, 7) ? ym : undefined;
+  const d = new Date(); const now = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; // hora local
+  return ym <= now ? ym : undefined;
 }
 /** "AAAA-MM" → "MM/AAAA". */
 export const monthText = (ym?: string | null) => (ym ? `${ym.slice(5, 7)}/${ym.slice(0, 4)}` : '');

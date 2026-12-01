@@ -4,7 +4,7 @@ import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCollection, useCollector, useItem, requestEstimate } from '@/api/hooks';
 import { useTheme } from '@/theme/theme';
-import { Avatar, Btn, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, isTranslatedName, typeLabel } from '@/components/ui';
+import { Avatar, Btn, Icon, LinkRow, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, isTranslatedName, typeLabel } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 
 export default function ItemScreen() {
@@ -46,7 +46,7 @@ export default function ItemScreen() {
         </View>
       ) : null}
       <Btn label={mine.length ? t('common.addAnother') : t('common.addToCollection')} icon="plus" style={{ marginTop: 16 }} onPress={() => router.push({ pathname: '/registrar/[id]', params: { id: it.id } })} />
-      {inMySets.length ? <><SplitLabel icon="set" label={t('item.inYourSets', { n: inMySets.length })} />{inMySets.map((sf) => <InventoryLink key={sf.key} label={sf.fromSet.name} code={sf.fromSet.code} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: sf.fromSet.cid } })} />)}</> : null}
+      {inMySets.length ? <><SplitLabel icon="set" label={t('item.inYourSets', { n: inMySets.length })} />{inMySets.map((sf) => <LinkRow key={sf.key} item={col.data?.items.find((x) => x.cid === sf.fromSet.cid)?.item} title={sf.fromSet.name} sub={sf.fromSet.code} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: sf.fromSet.cid } })} />)}</> : null}
       {mine.length ? <><SplitLabel label={t('item.yourCopies', { n: mine.length })} />{mine.map((cp) => <InventoryRow key={cp.cid} cp={cp} onPress={() => router.push({ pathname: '/copy/[cid]', params: { cid: cp.cid } })} />)}</> : null}
       {it.type === 'set' && it.minifigs.length ? <>
         <SplitLabel icon="fig" label={t('item.setFigs', { n: it.minifigCount })} />
@@ -58,7 +58,7 @@ export default function ItemScreen() {
         </ScrollView>
       </> : null}
       {it.type === 'fig' ? <>
-        {it.accessories.length ? <><SplitLabel icon="tag" label={t('item.accessories', { n: it.accessories.length })} />{it.accessories.map((a) => <T key={a} style={{ paddingVertical: 6 }}>• {a}</T>)}</> : null}
+        {it.accessories.length ? <><SplitLabel icon="tag" label={t('item.accessories', { n: it.accessories.length })} /><Accessories list={it.accessories} /></> : null}
       </> : null}
       <SplitLabel icon={it.type} label={t('item.catalogModel')} />
       <KV rows={[
@@ -70,6 +70,12 @@ export default function ItemScreen() {
     </Screen>
   );
 }
-function InventoryLink({ label, code, onPress }: { label: string; code: string; onPress: () => void }) {
-  return <Btn label={`${code} · ${label}`} variant="secondary" onPress={onPress} style={{ justifyContent: 'flex-start' }} />;
+/** Accesorios de la minifigura como etiquetas (antes era una lista con viñetas). */
+function Accessories({ list }: { list: string[] }) {
+  const { c } = useTheme();
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {list.map((a) => <View key={a} style={{ maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+      <Icon name="part" size={20} color={c.text2} /><T v="callout" style={{ flexShrink: 1 }}>{a}</T>
+    </View>)}
+  </View>;
 }

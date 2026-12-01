@@ -117,7 +117,7 @@ export function Photo({ item, uri, size, ratio = 1, code, rounded = radius.card,
 }
 
 export function Price({ value, lg, label }: { value: number | null | undefined; lg?: boolean; label?: string }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}><T v={lg ? 'priceLg' : 'price'}>{mxn(value)}</T>{value != null && <T v="currency">{getCurrency()}</T>}{label ? <T v="caption">{label}</T> : null}</View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}><T v={lg ? 'priceLg' : 'price'} lines={1}>{mxn(value)}</T>{value != null && <T v="currency">{getCurrency()}</T>}{label ? <T v="caption">{label}</T> : null}</View>;
 }
 export function Tag({ text, tone }: { text: string; tone?: 'ok' | 'warn' }) {
   const { c } = useTheme();
@@ -411,6 +411,46 @@ export function InventoryRow({ cp, onPress }: { cp: Copy; onPress: () => void })
     </Pressable>
   );
 }
+/** Hoja inferior simple: el fondo hace fundido y solo la hoja sube desde abajo. Cerrar con la X, tocando fuera o con "atrás". */
+export function BottomSheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  const { c } = useTheme(); const { t } = useT(); const ins = useSafeAreaInsets();
+  const [shown, setShown] = useState(open);
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (open) { setShown(true); anim.setValue(0); Animated.timing(anim, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }
+    else if (shown) Animated.timing(anim, { toValue: 0, duration: 180, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setShown(false));
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={StyleSheet.absoluteFill}><Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)', opacity: anim }]} /></Pressable>
+        <Animated.View accessibilityViewIsModal style={{ transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [600, 0] }) }], backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: Math.max(ins.bottom, 16), gap: 14 }}>
+          <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: c.border }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <T v="headline" accessibilityRole="header">{title}</T>
+            <IconBtn name="close" label={t('common.close')} onPress={onClose} />
+          </View>
+          {children}
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+/** Fila navegable: miniatura, título, subtítulo y flecha a la derecha. */
+export function LinkRow({ item, title, sub, onPress }: { item?: Item; title: string; sub?: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} onPress={() => { tap(); onPress(); }}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, minHeight: MIN_TOUCH, backgroundColor: pressed ? c.selSoft : c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 14, marginBottom: 8 })}>
+      {item ? <Photo item={item} size={52} rounded={10} showReticle={false} /> : <View style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon name="set" color={c.text2} /></View>}
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="callout" lines={2} style={{ fontWeight: '600' }}>{title}</T>
+        {sub ? <T v="code" style={{ fontSize: 13 }}>{sub}</T> : null}
+      </View>
+      <Icon name="chev" size={20} color={c.text2} />
+    </Pressable>
+  );
+}
 /** Tarjeta pequeña de total (p. ej. valor de lanzamiento o lo que pagaste) con cuánto de la colección cubre. */
 export function ValueStat({ label, amount, sub, a11y }: { label: string; amount: number | null; sub: string; a11y?: string }) {
   const { c } = useTheme();
@@ -540,7 +580,7 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale(), { 
  * Valor de referencia de un artículo: BrickLink (si hay llaves) y la estimación de nuestro catálogo de precios
  * (nuevo y usado, con rango), precio de lanzamiento convertido, fecha, fuentes y el aviso de que no es oficial.
  */
-export function PriceReference({ it, calculating }: { it: ItemDetail; calculating?: boolean }) {
+export function PriceReference({ it, calculating, mine }: { it: ItemDetail; calculating?: boolean; mine?: 'nuevo' | 'usado' }) {
   const { c } = useTheme(); const { t } = useT();
   const [open, setOpen] = useState(false);
   const m = it.market;
@@ -554,25 +594,18 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
   if (it.prices.nuevo?.avg != null || it.prices.usado?.avg != null) rows.push([t('price.blNew'), <Price value={it.prices.nuevo?.avg} />], [t('price.blUsed'), <Price value={it.prices.usado?.avg} />]);
   if (m) rows.push(row(t('price.estNew'), m.nuevo), row(t('price.estUsed'), m.usado));
   const com = (e: { avg: number; count: number } | null | undefined): React.ReactNode => <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e!.avg)}</T><T v="caption">{t('price.communityCount', { n: e!.count })}</T></View>;
-  // Estimado propio de Lewis Bricks: lanzamiento + lo que pagaron y vendieron los usuarios (lo reciente pesa más).
-  const own = (e: OwnEstimate): React.ReactNode => <View style={{ alignItems: 'flex-end' }}><T v="price">{mxn(e.avg)}</T><T v="caption">{e.basis === 'lanzamiento' ? t('price.ownBasisLaunch') : t('price.ownBasisUsers', { n: e.users })}</T></View>;
-  if (it.estimate?.nuevo) rows.push([t('price.ownNew'), own(it.estimate.nuevo)]);
-  if (it.estimate?.usado) rows.push([t('price.ownUsed'), own(it.estimate.usado)]);
-  else if (!it.estimate) { // piezas: precio de la comunidad
+  // Sets y minifiguras: el estimado propio va en tarjetas Nuevo / Usado (ver OwnValueCards); piezas: precio de la comunidad.
+  if (!it.estimate) {
     if (it.community?.nuevo) rows.push([t('price.communityNew'), com(it.community.nuevo)]);
     if (it.community?.usado) rows.push([t('price.communityUsed'), com(it.community.usado)]);
+    if (it.retail) rows.push([t('price.retail'), <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
   }
-  if (it.retail) rows.push([t('price.retail'), <View style={{ alignItems: 'flex-end' }}>{it.retail.converted != null ? <T v="price">{`≈ ${mxn(it.retail.converted)}`}</T> : null}<T v={it.retail.converted != null ? 'caption' : 'price'}>{retailText(it.retail)}</T></View>]);
-  if (!rows.length) return <T v="caption">{t('price.none')}</T>;
+  const own = !!it.estimate;
+  if (!rows.length && !own) return <T v="caption">{t('price.none')}</T>;
   return (
     <View>
-      <KV rows={rows} />
-      {it.estimate?.nuevo || it.estimate?.usado ? (
-        <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Icon name="alert" size={20} color={c.text2} />
-          <T v="caption" style={{ flex: 1 }}>{t('price.ownNotice')}</T>
-        </View>
-      ) : null}
+      {own ? <OwnValueCards it={it} mine={mine} /> : null}
+      {rows.length ? <View style={{ marginTop: own ? 12 : 0 }}><KV rows={rows} /></View> : null}
       {m ? (
         <View style={{ marginTop: 10, padding: 12, borderRadius: radius.control, backgroundColor: c.surface2, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
@@ -593,14 +626,76 @@ export function PriceReference({ it, calculating }: { it: ItemDetail; calculatin
           )) : null}
         </View>
       ) : null}
-      <T v="caption" style={{ marginTop: 8 }}>{`${t('price.catalog')}${it.prices.nuevo || it.prices.usado ? t('price.blNote') : ''}${it.retail ? t('price.retailNote') : ''}${it.community?.nuevo || it.community?.usado ? t('price.communityNote') : ''}`}</T>
+      {own ? null : <T v="caption" style={{ marginTop: 8 }}>{`${t('price.catalog')}${it.prices.nuevo || it.prices.usado ? t('price.blNote') : ''}${it.retail ? t('price.retailNote') : ''}${it.community?.nuevo || it.community?.usado ? t('price.communityNote') : ''}`}</T>}
     </View>
   );
 }
 
-export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
+/** Valor estimado de Lewis Bricks en dos tarjetas (Nuevo / Usado), el lanzamiento en una línea y un aviso corto. */
+function OwnValueCards({ it, mine }: { it: ItemDetail; mine?: 'nuevo' | 'usado' }) {
+  const { c } = useTheme(); const { t } = useT();
+  const basis = (e: OwnEstimate) => {
+    if (e.basis === 'referencia') return t('price.basisRef', { month: monthLabel(e.refMonth) });
+    if (e.basis === 'lanzamiento') return t('price.basisLaunch');
+    if (e.basis === 'comunidad') return t('price.basisUsers', { n: e.users });
+    return e.refMonth ? t('price.basisRefUsers', { n: e.users }) : t('price.basisLaunchUsers', { n: e.users });
+  };
+  const card = (label: string, e: OwnEstimate | null | undefined, cond: 'nuevo' | 'usado') => (
+    <View accessible accessibilityLabel={`${label}${mine === cond ? ` (${t('price.yourCopy')})` : ''}: ${e ? `${mxn(e.avg)}, ${basis(e)}` : t('price.noDataYet')}`}
+      style={{ flex: 1, minWidth: 140, padding: 14, gap: 6, borderRadius: radius.card, borderWidth: mine === cond ? 2 : 1, borderColor: mine === cond ? c.text : c.border, backgroundColor: c.surface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <T v="label">{label}</T>
+        {mine === cond ? <View style={{ backgroundColor: c.text, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}><T v="caption" color={c.bg} style={{ fontSize: 11, fontWeight: '600' }}>{t('price.yourCopy')}</T></View> : null}
+      </View>
+      {e ? <T v="priceLg" lines={1}>{mxn(e.avg)}</T> : <T v="headline" color={c.text2}>{t('price.noDataYet')}</T>}
+      <T v="caption" lines={2}>{e ? basis(e) : t('price.noDataYetHint')}</T>
+    </View>
+  );
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {card(t('price.condNew'), it.estimate?.nuevo, 'nuevo')}
+        {card(t('price.condUsed'), it.estimate?.usado, 'usado')}
+      </View>
+      {it.retail ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.border }}>
+          <T v="caption" style={{ fontSize: 14 }}>{t('price.retail')}</T>
+          <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+            <T v="price">{it.retail.converted != null ? `≈ ${mxn(it.retail.converted)}` : retailText(it.retail)}</T>
+            {it.retail.converted != null ? <T v="caption">{retailText(it.retail)}</T> : null}
+          </View>
+        </View>
+      ) : null}
+      <EstimateInfo retail={!!it.retail} />
+    </View>
+  );
+}
+/** Aviso del estimado: una línea siempre visible (no es oficial) y, al tocar, cómo se calcula y las fuentes. */
+function EstimateInfo({ retail }: { retail: boolean }) {
+  const { c } = useTheme(); const { t } = useT(); const [open, setOpen] = useState(false);
+  const points = [t('price.howRef'), t('price.howLaunch'), t('price.howUsers'), retail ? t('price.howSources') : t('price.howSourcesNoRetail')];
+  return (
+    <View style={{ borderRadius: radius.control, backgroundColor: c.surface2, overflow: 'hidden' }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={t('price.howHint')} onPress={() => { tap(); animateLayout(); setOpen(!open); }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: MIN_TOUCH }}>
+        <Icon name="book" size={20} color={c.text2} />
+        <View style={{ flex: 1 }}>
+          <T v="caption" color={c.text} style={{ fontWeight: '600' }}>{t('price.ownShort')}</T>
+          <T v="caption">{open ? t('price.howHide') : t('price.howShow')}</T>
+        </View>
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chev" size={20} color={c.text2} /></View>
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 6 }}>
+        {points.map((p) => <View key={p} style={{ flexDirection: 'row', gap: 8 }}><T v="caption">•</T><T v="caption" style={{ flex: 1 }}>{p}</T></View>)}
+      </View> : null}
+    </View>
+  );
+}
+
+/** Filas etiqueta/valor. `bare`: dentro de una tarjeta que ya tiene borde (sin línea arriba ni abajo). */
+export function KV({ rows, bare }: { rows: [string, React.ReactNode][]; bare?: boolean }) {
   const { c } = useTheme();
-  return <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
+  return <View style={bare ? null : { borderTopWidth: 1, borderTopColor: c.border }}>{rows.map(([k, v], i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 12, borderBottomWidth: bare && i === rows.length - 1 ? 0 : 1, borderBottomColor: c.border }}><T v="caption" style={{ fontSize: 14 }}>{k}</T><View style={{ flexShrink: 1, alignItems: 'flex-end' }}>{typeof v === 'string' || typeof v === 'number' ? <T style={{ fontWeight: '500', textAlign: 'right' }}>{v}</T> : v}</View></View>)}</View>;
 }
 export function Field({ prefix, suffix, tight, testID, label, value, onChange, placeholder, multiline, hint, secure, keyboardType, autoCapitalize = 'sentences', maxLength }: { prefix?: string; suffix?: string; tight?: boolean; testID?: string; label: string; value: string; onChange: (s: string) => void; placeholder?: string; multiline?: boolean; hint?: string; secure?: boolean; keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad'; autoCapitalize?: 'none' | 'sentences' | 'words'; maxLength?: number }) {
   const { c } = useTheme(); const { t } = useT(); const [f, setF] = React.useState(false); const [show, setShow] = React.useState(false);
@@ -735,7 +830,8 @@ export function ConfirmModal({ visible, title, body, confirmLabel, onConfirm, on
   );
 }
 
-const ym = (d = new Date()) => d.toISOString().slice(0, 7);
+/** Mes "AAAA-MM" en la hora local del teléfono (con UTC, el 30 de noviembre en la noche en México ya salía diciembre). */
+export const ym = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 /** "AAAA-MM" → "marzo 2026" (nombres de mes del idioma de la app). */
 export function monthLabel(v: string | null | undefined) {
   if (!v) return t('month.unknown');
@@ -750,10 +846,14 @@ export function monthLabel(v: string | null | undefined) {
 export function MonthField({ label, value, onChange, hint }: { label: string; value: string | null; onChange: (v: string | null) => void; hint?: string }) {
   const { c } = useTheme(); const { t } = useT(); const ins = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  // El fondo aparece con fundido y solo la hoja sube desde abajo (con animationType="slide" el fondo oscuro también se deslizaba).
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (open) { anim.setValue(0); Animated.timing(anim, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); } }, [open, anim]);
+  const close = () => Animated.timing(anim, { toValue: 0, duration: 180, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setOpen(false));
   const now = ym(); const maxYear = Number(now.slice(0, 4));
   const [year, setYear] = useState(Number((value ?? now).slice(0, 4)));
   const short = t('month.short').split(',');
-  const pick = (m: number) => { onChange(`${year}-${String(m).padStart(2, '0')}`); setOpen(false); };
+  const pick = (m: number) => { onChange(`${year}-${String(m).padStart(2, '0')}`); close(); };
   return (
     <View style={{ marginTop: 18, gap: 6 }}>
       <T v="label">{label}</T>
@@ -763,14 +863,14 @@ export function MonthField({ label, value, onChange, hint }: { label: string; va
         <T v="callout" color={c.text} style={{ fontWeight: '600', textDecorationLine: 'underline' }}>{t('month.change')}</T>
       </Pressable>
       {hint ? <T v="caption">{hint}</T> : null}
-      <Modal visible={open} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => close()}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setOpen(false)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
-          <View accessibilityViewIsModal style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: Math.max(ins.bottom, 16), gap: 14 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => close()} style={StyleSheet.absoluteFill}><Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)', opacity: anim }]} /></Pressable>
+          <Animated.View accessibilityViewIsModal style={{ transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [600, 0] }) }], backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: Math.max(ins.bottom, 16), gap: 14 }}>
             <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: c.border }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T v="headline" accessibilityRole="header">{label}</T>
-              <IconBtn name="close" label={t('common.close')} onPress={() => setOpen(false)} />
+              <IconBtn name="close" label={t('common.close')} onPress={() => close()} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
               <IconBtn name="back" label={t('month.prevYear')} onPress={() => setYear((y) => Math.max(1949, y - 1))} />
@@ -788,8 +888,8 @@ export function MonthField({ label, value, onChange, hint }: { label: string; va
                 );
               })}
             </View>
-            <Btn label={t('month.unknownBtn')} variant="ghost" onPress={() => { onChange(null); setOpen(false); }} />
-          </View>
+            <Btn label={t('month.unknownBtn')} variant="ghost" onPress={() => { onChange(null); close(); }} />
+          </Animated.View>
         </View>
       </Modal>
     </View>

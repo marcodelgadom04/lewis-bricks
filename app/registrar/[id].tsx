@@ -10,19 +10,23 @@ import { useTheme } from '@/theme/theme';
 import type { Condition, Copy, Integrity, Presentation } from '@/api/types';
 import { useCol } from '@/store/ui';
 import { useT } from '@/lib/i18n';
-import { Btn, MonthField, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView, MoneyField } from '@/components/ui';
+import { ym, Btn, MonthField, CheckChip, CheckRow, ChoiceGroup, ErrorBox, Field, Icon, IconBtn, Loading, Photo, Stepper, T, Tags, copyTags, displayName, lbl, SheetKeyboard, SheetFooter, FormScrollView, MoneyField } from '@/components/ui';
 
 export default function Registrar() {
   // Con cid edita un ejemplar existente (mismo formulario, precargado); sin cid registra uno nuevo.
-  const { id, cid } = useLocalSearchParams<{ id: string; cid?: string }>();
+  const { id, cid, from, setId } = useLocalSearchParams<{ id: string; cid?: string; from?: string; setId?: string }>();
+  // Si llegó desde el escáner, "Ahora no" regresa a la cámara para seguir escaneando (mismo set si venía de uno).
+  const fromCamera = from === 'camara';
   const router = useRouter(); const { c } = useTheme(); const ins = useSafeAreaInsets(); const { t } = useT();
   const item = useItem(id); const col = useCollection(); const add = useAddCopy(); const me = useMe(); const resetCol = useCol((s) => s.reset);
+  const goCollection = () => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/')); };
+  const afterNotNow = () => fromCamera ? router.replace({ pathname: '/camara', params: setId ? { setId } : {} }) : goCollection();
   const editing = cid ? col.data?.items.find((x) => x.cid === cid) : undefined; const upd = useUpdateCopy(cid ?? '');
   const prefilled = useRef(false);
   const [paidText, setPaidText] = useState('');
   const paid = purchaseAmount(paidText);
   // Mes de compra: por defecto el actual (se cambia con el botón); null = no lo sabe.
-  const [bought, setBought] = useState<string | null>(() => new Date().toISOString().slice(0, 7));
+  const [bought, setBought] = useState<string | null>(() => ym());
   const [condition, setCondition] = useState<Condition | null>(null);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
@@ -92,9 +96,10 @@ export default function Registrar() {
           ) : null}
           {saved.type !== 'part' ? <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label={t('reg.share')} icon="share" style={{ flex: 1 }} onPress={() => router.replace({ pathname: '/publicar', params: { cid: saved.cid } })} />
-            <Btn label={t('reg.notNow')} variant="secondary" style={{ flex: 1 }} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/')); }} />
+            <Btn label={fromCamera ? t('reg.notNowScan') : t('reg.notNow')} variant="secondary" style={{ flex: 1 }} onPress={afterNotNow} />
           </View> : null}
-          <Btn label={t('reg.viewInCol')} icon="collection" variant={saved.type === 'part' ? 'primary' : 'ghost'} onPress={() => { resetCol({ mode: 'all', theme: null }); router.dismissAll?.(); requestAnimationFrame(() => router.navigate('/')); }} />
+          {saved.type === 'part' && fromCamera ? <Btn label={t('reg.notNowScan')} icon="camera" onPress={afterNotNow} /> : null}
+          <Btn label={t('reg.viewInCol')} icon="collection" variant={saved.type === 'part' && !fromCamera ? 'primary' : 'ghost'} onPress={goCollection} />
           <Btn label={t('common.addAnother')} variant="ghost" onPress={() => { setSaved(null); setCondition(null); setPresentation(null); setIntegrity(null); setMissing(''); setNote(''); }} />
         </FormScrollView></View>
       </View>

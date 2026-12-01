@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/theme';
 import type { Copy } from '@/api/types';
 import { useT } from '@/lib/i18n';
 import { registeredDate } from '@/lib/copyDisplay';
-import { Btn, CheckRow, Chip, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, SearchField, Segmented, T, ThemeFolder, ValueStat, ViewToggle, FadeSwap, animateLayout, copySub, displayName, mxn, tap } from '@/components/ui';
+import { Btn, CheckRow, Chip, Empty, ErrorBox, GridTile, Icon, InventoryRow, Loading, SearchField, Segmented, T, ThemeFolder, ViewToggle, BottomSheet, KV, FadeSwap, animateLayout, copySub, displayName, mxn, tap } from '@/components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const matches = (cp: Copy, s: string) => {
@@ -75,6 +75,8 @@ export default function Coleccion() {
     </ScrollView>
   );
 
+  const [sheet, setSheet] = useState(false);
+  const diff = s?.priced && s.paid?.count && s.paid.count === s.paid.of && s.paid.total > 0 ? s.total - s.paid.total : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* Encabezado fijo: título, buscador y filtros rápidos. */}
@@ -113,16 +115,15 @@ export default function Coleccion() {
         contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
         {!searching && !f.sold ? <>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', marginTop: 6, marginBottom: 14 }}>
-            <T v="price" style={{ fontSize: 20 }}>{s?.priced ? mxn(s.total) : t('copy.noResale')}</T>{s?.priced ? <T v="currency">{s.currency}</T> : null}<T v="caption">{s?.pending ? t('col.valuationPending', { n: s.pending }) : t('col.valuationOnlyYou')}</T>
-          </View>
-          {s?.estimated ? <T v="caption" style={{ marginTop: -8, marginBottom: 14 }}>{t('col.estimated')}</T> : null}
-          {s && (s.sets > 0 || all.length > 0) ? (
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: -4, marginBottom: 14 }}>
-              <ValueStat label={t('col.retailValue')} amount={s.retail?.count ? s.retail.total : null} sub={s.retail?.count ? t('col.ofSets', { n: s.retail.count, of: s.retail.of }) : t('col.noData')} />
-              <ValueStat label={t('col.paidValue')} amount={s.paid?.count ? s.paid.total : null} sub={s.paid?.count ? t('col.ofItems', { n: s.paid.count, of: s.paid.of }) : t('col.noData')} />
+          {/* Encabezado: solo lo que vale hoy. Al tocarlo, una hoja con el detalle (lo que pagaste, precio de tienda, diferencia). */}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${t('col.worthToday')} ${t('col.isEstimate')}: ${s?.priced ? mxn(s.total) : t('copy.noResale')}`} accessibilityHint={t('col.detailHint')}
+            onPress={() => { tap(); setSheet(true); }} style={({ pressed }) => ({ marginTop: 6, marginBottom: 14, gap: 4, opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><T v="label">{t('col.worthToday')}</T><T v="caption">{t('col.isEstimate')}</T></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <T v="priceLg" lines={1}>{s?.priced ? mxn(s.total) : t('copy.noResale')}</T>{s?.priced ? <T v="currency" style={{ alignSelf: 'flex-end', marginBottom: 4 }}>{s.currency}</T> : null}
+              <View style={{ marginLeft: 'auto' }}><Icon name="chev" size={24} color={c.text2} /></View>
             </View>
-          ) : null}
+          </Pressable>
           {all.length && f.type === 'all' ? <Segmented label={t('col.howView')} value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', t('common.all')], ['themes', t('col.themes')]]} /> : null}
         </> : null}
 
@@ -174,6 +175,20 @@ export default function Coleccion() {
         )}
         </FadeSwap>
       </ScrollView>
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title={t('col.sheetTitle')}>
+        <View style={{ gap: 2 }}>
+          <T v="caption">{t('col.worthToday')}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><T v="priceLg">{s?.priced ? mxn(s.total) : t('copy.noResale')}</T>{s?.priced ? <T v="currency">{s.currency}</T> : null}</View>
+        </View>
+        <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.border, paddingHorizontal: 14 }}>
+          <KV bare rows={[
+            [t('col.paidValue'), <View style={{ alignItems: 'flex-end' }}><T v="price">{s?.paid?.count ? mxn(s.paid.total) : '—'}</T>{s?.paid?.count ? <T v="caption">{t('col.ofItems', { n: s.paid.count, of: s.paid.of })}</T> : null}</View>],
+            [t('col.retailValue'), <View style={{ alignItems: 'flex-end' }}><T v="price">{s?.retail?.count ? mxn(s.retail.total) : '—'}</T>{s?.retail?.count ? <T v="caption">{t('col.ofSets', { n: s.retail.count, of: s.retail.of })}</T> : null}</View>],
+            ...(diff != null ? [[t('col.diffPaid'), <T v="price" color={diff >= 0 ? c.success : c.error}>{`${diff >= 0 ? '+' : '−'}${mxn(Math.abs(diff))} (${diff >= 0 ? '+' : '−'}${Math.abs(Math.round((diff / s!.paid!.total) * 100))} %)`}</T>] as [string, React.ReactNode]] : []),
+          ]} />
+        </View>
+        <T v="caption">{s?.pending ? t('col.valuationPending', { n: s.pending }) : t('col.sheetNote')}</T>
+      </BottomSheet>
     </View>
   );
 }
