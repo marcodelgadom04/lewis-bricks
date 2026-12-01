@@ -7,8 +7,10 @@ appId: com.marcodelgadom04.bricks
 - extendedWaitUntil:
     visible: ".*77978.*Young T.*|.*77978.*"
     timeout: 15000
-- tapOn: "77978.*"
+- tapOn: ".*77978.*"
 - extendedWaitUntil:
     visible: ".*77978.*"
     timeout: 10000
-- assertVisible: "Escanear una minifigura de este set|Scan a minifigure from this set"
+- scrollUntilVisible:
+    element: "Escanear una minifigura de este set|Scan a minifigure from this set"
+    direction: DOWN
