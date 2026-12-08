@@ -1,3 +1,4 @@
+import { EbayListings } from '@/components/EbayListings';
 import { FigureSets } from '@/components/FigureSets';
 import React, { useEffect, useRef } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
@@ -67,6 +68,7 @@ export default function ItemScreen() {
         ...(it.type === 'set' ? [[t('common.minifigs'), String(it.minifigCount)] as [string, string]] : []),
       ]} />
       {it.type !== 'fig' ? <><SplitLabel icon="tag" label={t('item.refValue')} /><PriceReference it={it} /></> : null}
+      {it.type !== 'part' ? <EbayListings key={it.id} id={it.id} /> : null}
     </Screen>
   );
 }

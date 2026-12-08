@@ -9,6 +9,16 @@ export type Lang = 'es' | 'en';
 
 const es = {
   // Comunes
+  'ebay.show': 'Ver anuncios en eBay',
+  'ebay.heading': 'Anuncios de eBay',
+  'ebay.note': 'Comprueba la variante, el estado y qué incluye cada anuncio antes de comprar.',
+  'ebay.off': 'Consulta desactivada.',
+  'ebay.error': 'eBay no está disponible en este momento.',
+  'ebay.ask': 'Precio anunciado · {amount} {currency}',
+  'ebay.mx': 'eBay indica envío a México. Confirma el costo para tu domicilio.',
+  'ebay.unknown': 'Envío a México sin verificar.',
+  'ebay.open': 'Abrir anuncio en eBay',
+  'ebay.empty': 'Sin anuncios con este código en los resultados consultados.',
   'common.back': 'Volver',
   'common.close': 'Cerrar',
   'common.cancel': 'Cancelar',
@@ -555,6 +565,16 @@ const es = {
 export type TKey = keyof typeof es;
 
 const en: Record<TKey, string> = {
+  'ebay.show': 'View listings on eBay',
+  'ebay.heading': 'eBay listings',
+  'ebay.note': 'Check the variant, condition and contents of each listing before buying.',
+  'ebay.off': 'Listings are turned off.',
+  'ebay.error': 'eBay is currently unavailable.',
+  'ebay.ask': 'Asking price · {amount} {currency}',
+  'ebay.mx': 'eBay indicates shipping to Mexico. Check the cost for your address.',
+  'ebay.unknown': 'Shipping to Mexico unverified.',
+  'ebay.open': 'Open listing on eBay',
+  'ebay.empty': 'No listings with this code in the results checked.',
   'common.back': 'Back',
   'common.close': 'Close',
   'common.cancel': 'Cancel',
