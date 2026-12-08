@@ -14,5 +14,7 @@ module.exports = ({ config }) => {
       throw new Error('Missing Google OAuth client ID for ' + platform);
     }
   }
-  return { ...config, ios: { ...config.ios, scheme: [...new Set([...schemes, ...(googleScheme ? [googleScheme] : [])])] } };
+  // expo-auth-session regresa a applicationId:/oauthredirect en Android.
+  const androidSchemes = [config.android?.scheme ?? []].flat();
+  return { ...config, android: { ...config.android, scheme: [...new Set([...androidSchemes, config.android.package])] }, ios: { ...config.ios, scheme: [...new Set([...schemes, ...(googleScheme ? [googleScheme] : [])])] } };
 };
