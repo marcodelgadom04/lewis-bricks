@@ -33,8 +33,8 @@ export function useSocialAuth() {
 
   useEffect(() => { if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {}); }, []);
 
-  const finish = async (provider: 'apple' | 'google', token: string, name?: string) => {
-    const r = await api<{ token: string; user: User }>(`/auth/${provider}`, { method: 'POST', json: { token, name } });
+  const finish = async (provider: 'apple' | 'google', token: string, name?: string, authorizationCode?: string) => {
+    const r = await api<{ token: string; user: User }>(`/auth/${provider}`, { method: 'POST', json: { token, name, authorizationCode } });
     qc.setQueryData(['me'], r.user); await setToken(r.token);
   };
 
@@ -87,7 +87,7 @@ export function useSocialAuth() {
     try {
       if (!cred.identityToken) throw new Error(t('err.appleToken'));
       const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ') || undefined;
-      await finish('apple', cred.identityToken, name);
+      await finish('apple', cred.identityToken, name, cred.authorizationCode || undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('err.tryAgain'));
     } finally { setLoading(null); }

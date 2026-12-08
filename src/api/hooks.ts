@@ -5,13 +5,19 @@ import type { EbayResult, AdminUser, CollectionResponse, Collector, Copy, CopyUp
 import { useAuth } from '@/store/auth';
 
 /** Qué servicios tiene configurados el servidor (sin datos privados). Se usa para mostrar avisos legales que aplican. */
-export const useServerInfo = () => useQuery({ queryKey: ['health'], queryFn: () => api<{ bricklink: boolean; market?: { configured: boolean } }>('/health'), staleTime: 3600_000 });
+export const useServerInfo = () => useQuery({ queryKey: ['health'], queryFn: () => api<{ ebayListings?: boolean; bricklink: boolean; market?: { configured: boolean } }>('/health'), staleTime: 3600_000 });
 export const useMe = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['me'], queryFn: () => api<User>('/me'), enabled: !!token }); };
-export const useSearch = (q: string, type: string, interpret = false) => useQuery({
-  queryKey: ['search', q, type, interpret], enabled: q.trim().length > 0, placeholderData: keepPreviousData,
-  queryFn: ({ signal }) => api<{ items: Item[] }>(`/catalog/search?q=${encodeURIComponent(q.trim())}${interpret ? '&interpret=1' : ''}${type !== 'all' ? `&type=${type}` : ''}`, { signal }),
+export const EXPLORE_PAGE_SIZE = 12;
+export const useSearch = (q: string, type: string, interpret: boolean, page: number, phrase: string) => useQuery({
+  queryKey: ['search', q, type, interpret, page, phrase], enabled: q.trim().length > 0,
+  queryFn: ({ signal }) => api<{ items: Item[]; hasMore?: boolean; continuation?: string }>(
+    `/catalog/search?q=${encodeURIComponent(q.trim())}&limit=${EXPLORE_PAGE_SIZE}&offset=${page * EXPLORE_PAGE_SIZE}${interpret ? '&interpret=1' : ''}${phrase ? '&phrase=' + encodeURIComponent(phrase) : ''}${type !== 'all' ? '&type=' + type : ''}`, { signal }),
 });
-export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', type], placeholderData: keepPreviousData, queryFn: () => api<{ popular: (Item & { owners: number })[]; latest: Item[]; items: Item[]; popularCount: number }>(`/catalog/featured${type !== 'all' ? `?type=${type}` : ''}`), staleTime: 600_000 });
+export const useFeatured = (type: string, page: number, enabled: boolean) => useQuery({
+  queryKey: ['featured', type, page], enabled, staleTime: 600_000,
+  queryFn: ({ signal }) => api<{ popular: (Item & { owners: number })[]; latest: Item[]; items: Item[]; hasMore?: boolean }>(
+    `/catalog/featured?limit=${EXPLORE_PAGE_SIZE}&offset=${page * EXPLORE_PAGE_SIZE}${type !== 'all' ? '&type=' + type : ''}`, { signal }),
+});
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`),
   // Mientras el servidor calcula la estimación de mercado (10–30 s), vuelve a consultar cada 10 s (máx. ~2 min).
   refetchInterval: (q) => (q.state.data?.market?.stale && q.state.dataUpdateCount < 12 ? 10_000 : false) });

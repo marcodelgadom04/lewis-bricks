@@ -548,13 +548,13 @@ export function timeAgo(iso: string) {
 }
 
 // ---------- Estructura ----------
-export function Screen({ children, scroll = true, tabs = true, refresh, ...rest }: { children: React.ReactNode; scroll?: boolean; tabs?: boolean; refresh?: React.ReactElement } & ScrollViewProps) {
+export function Screen({ children, scroll = true, tabs = true, refresh, scrollRef, ...rest }: { children: React.ReactNode; scroll?: boolean; tabs?: boolean; refresh?: React.ReactElement; scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>> } & ScrollViewProps) {
   const { c } = useTheme(); const ins = useSafeAreaInsets();
   const pad = { paddingTop: ins.top + 8, paddingHorizontal: 16, paddingBottom: (tabs ? 110 : 32) + ins.bottom };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={pad} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={pad} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" refreshControl={refresh as any} {...rest}>{children}</ScrollView>
       {/* Fondo bajo la barra de estado: el contenido no se encima con la hora al hacer scroll. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: c.bg, opacity: 0.96 }} />
     </View>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Share, View } from 'react-native';
+import * as Apple from 'expo-apple-authentication';
+import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useCollection, useMe, useServerInfo, useUpdateSettings } from '@/api/hooks';
@@ -18,7 +19,24 @@ export default function Perfil() {
   if (!me.data) return <Screen><Loading /></Screen>;
   const removeAccount = async () => {
     setDeleting(true); setDeleteErr('');
-    try { await api('/me', { method: 'DELETE' }); setConfirmDelete(false); await out(); }
+    try {
+      let credentials;
+      if (me.data?.needsAppleGrant && Platform.OS === 'ios' && await Apple.isAvailableAsync()) {
+        try {
+          const result = await Apple.signInAsync();
+          if (result.identityToken && result.authorizationCode) credentials = { identityToken: result.identityToken, authorizationCode: result.authorizationCode };
+        } catch (error) {
+          if ((error as {code?: string}).code === 'ERR_REQUEST_CANCELED') return;
+          // Si Apple no entrega credenciales, completar el borrado y mostrar la ayuda manual.
+        }
+      }
+      const result = await api<{manualAppleRevoke?: boolean} | undefined>('/me', { method: 'DELETE', json: credentials });
+      setConfirmDelete(false);
+      await out();
+      if (result?.manualAppleRevoke) Alert.alert(t('prof.deleted'), t('prof.appleDisconnect'), [
+        { text: 'OK' }, { text: t('prof.appleGuide'), onPress: () => { void Linking.openURL('https://support.apple.com/102571'); } },
+      ]);
+    }
     catch (e) { setDeleteErr(`${t('prof.deleteFail')}: ${(e as Error).message}`); }
     finally { setDeleting(false); }
   };
