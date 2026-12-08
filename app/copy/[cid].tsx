@@ -1,4 +1,5 @@
 import { FigureSets } from '@/components/FigureSets';
+import { EbayStrip, EstimateHistory, ValueSummary } from '@/components/Value';
 import { purchaseAmount, registeredDate } from '@/lib/copyDisplay';
 import { getCurrency } from '@/lib/currency';
 import React from 'react';
@@ -35,7 +36,7 @@ export default function CopyScreen() {
   if (cp.type === 'fig') { rows.push([t('fil.integrity'), cp.integrity === 'incompleto' ? red(lbl('fig.incompleto')) : cp.integrity === 'completo' ? lbl('fig.completo') : lbl('sin revisar')], [t('copy.cameWith'), cp.fromSetId ? cp.fromSetId.replace(/-1$/, '') : t('copy.loose')]); if (cp.details) rows.push([t('copy.details'), cp.details]); }
   if (cp.type === 'part') rows.push([t('copy.quantity'), <T v="code">{cp.quantity}</T>]);
   if (cp.note) rows.push([t('copy.note'), cp.note]);
-  rows.push([t('copy.paid'), cp.paid != null ? <Money amount={cp.paid} currency={cp.paidCurrency ?? getCurrency()} /> : t('copy.paidMissing')], [cp.valuation.estimated ? t('copy.valEst') : t('copy.val'), cp.valuation.amount == null && cp.valuation.status === 'actualizando' ? t('common.calculating') : cp.valuation.amount == null ? t('copy.noResale') : <Price value={cp.valuation.amount} />], [t('copy.bought'), <T style={{ fontWeight: '500', textTransform: 'capitalize' }}>{monthLabel(cp.purchasedAt)}</T>], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
+  rows.push([t('copy.paid'), cp.paid != null ? <Money amount={cp.paid} currency={cp.paidCurrency ?? getCurrency()} /> : t('copy.paidMissing')], [t('copy.bought'), <T style={{ fontWeight: '500', textTransform: 'capitalize' }}>{monthLabel(cp.purchasedAt)}</T>], [t('copy.added'), <T v="code">{registeredDate(cp.addedAt)}</T>]);
   return (
     <Screen tabs={false}>
       <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} style={{ marginLeft: -8 }} />
@@ -45,6 +46,12 @@ export default function CopyScreen() {
         <T v="title" accessibilityRole="header">{displayName(it)}</T>
         {it.type === 'fig' && <FigureSets sets={detail.data?.sets} />}
       </View>
+      {/* Las tres cifras: cuánto pagaste, cuánto estimamos y el lanzamiento. eBay va en su propia pantalla. */}
+      {cp.type !== 'part' && detail.data ? <View style={{ marginTop: 16 }}>
+        <ValueSummary it={detail.data} cond={cp.condition as 'nuevo' | 'usado'} paid={cp.paid ?? null} paidCurrency={cp.paidCurrency ?? getCurrency()} />
+      </View> : null}
+      {/* Anuncios de eBay en miniatura, en su propia tarjeta (no se mezclan con las tres cifras). */}
+      {cp.type !== 'part' && !cp.sold ? <View style={{ marginTop: 12 }}><EbayStrip id={it.id} cond={cp.condition as 'nuevo' | 'usado'} /></View> : null}
       {cp.sold ? (
         <View accessibilityRole="summary" style={{ marginTop: 16, padding: 14, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="tag" size={20} /><T v="callout" style={{ fontWeight: '600', flexShrink: 1 }}>{t('copy.soldOn', { date: registeredDate(cp.sold.at) })}</T></View>
@@ -68,6 +75,7 @@ export default function CopyScreen() {
         {/* Valor de referencia de nuevo y usado; se marca el que corresponde a tu ejemplar (la valuación de arriba usa ese). */}
         <SplitLabel icon="tag" label={t('item.refValue')} />
         <PriceReference it={detail.data} mine={cp.condition} />
+        {detail.data.estimate ? <View style={{ marginTop: 12 }}><EstimateHistory points={detail.data.estimate.history[cp.condition as 'nuevo' | 'usado']} label={t('val.historyLabel', { cond: t(cp.condition === 'nuevo' ? 'price.condNew' : 'price.condUsed') })} /></View> : null}
       </> : null}
       <SplitLabel icon="pencil" label={t('copy.update')} />
       {update.error ? <ErrorBox message={(update.error as Error).message} /> : null}

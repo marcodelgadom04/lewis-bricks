@@ -55,6 +55,7 @@ function Nav() {
         <Stack.Screen name="admin" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="copy/[cid]" />
+        <Stack.Screen name="ebay/[id]" />
         <Stack.Screen name="user/[username]" />
         <Stack.Screen name="camara" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0A0B0C' } }} />
         <Stack.Screen name="registrar/[id]" options={sheet} />

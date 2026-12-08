@@ -6,6 +6,7 @@ import { useCollection, useCollector, useItem, requestEstimate } from '@/api/hoo
 import { useTheme } from '@/theme/theme';
 import { Avatar, Btn, Icon, LinkRow, ErrorBox, GridTile, IconBtn, InventoryRow, KV, Loading, Photo, PriceReference, Screen, SplitLabel, T, Tags, copyTags, displayName, isTranslatedName, typeLabel } from '@/components/ui';
 import { useT } from '@/lib/i18n';
+import { EbayStrip } from '@/components/Value';
 
 export default function ItemScreen() {
   const { id, u } = useLocalSearchParams<{ id: string; u?: string }>();
@@ -34,7 +35,8 @@ export default function ItemScreen() {
       {it.type === 'fig' && <FigureSets sets={it.sets} />}
       {it.type === 'fig' ? <>
         <SplitLabel icon="tag" label={t('fig.priceTitle')} />
-        <PriceReference it={it} />
+        <PriceReference it={it} mine={mine[0]?.condition as 'nuevo' | 'usado' | undefined} />
+        <View style={{ marginTop: 12 }}><EbayStrip id={it.id} cond={(mine[0]?.condition === 'usado' ? 'usado' : 'nuevo')} /></View>
         {it.bricklinkId ? <Btn variant="ghost" label={t('fig.priceGuide')} onPress={() => Linking.openURL('https://www.bricklink.com/v2/catalog/catalogitem.page?M=' + encodeURIComponent(it.bricklinkId!) + '#T=P')} /> : null}
       </> : null}
       {theirs && owner.data ? (
@@ -66,7 +68,7 @@ export default function ItemScreen() {
         ...(it.type !== 'part' ? [[t('item.pieces'), (it.pieces ?? 0).toLocaleString(locale)] as [string, string]] : [[t('item.color'), it.color ?? '—'] as [string, string]]),
         ...(it.type === 'set' ? [[t('common.minifigs'), String(it.minifigCount)] as [string, string]] : []),
       ]} />
-      {it.type !== 'fig' ? <><SplitLabel icon="tag" label={t('item.refValue')} /><PriceReference it={it} /></> : null}
+      {it.type !== 'fig' ? <><SplitLabel icon="tag" label={t('item.refValue')} /><PriceReference it={it} mine={mine[0]?.condition as 'nuevo' | 'usado' | undefined} />{it.type === 'set' ? <View style={{ marginTop: 12 }}><EbayStrip id={it.id} cond={(mine[0]?.condition === 'usado' ? 'usado' : 'nuevo')} /></View> : null}</> : null}
     </Screen>
   );
 }

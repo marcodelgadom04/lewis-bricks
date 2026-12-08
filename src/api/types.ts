@@ -47,3 +47,7 @@ export type NewCopy =
   | { type: 'set'; purchasedAt?: string | null; catalogId: string; condition: Condition; presentation: Presentation; integrity: Integrity; missing: string; hasBox: boolean; hasManual: boolean; minifigsHave: string[]; note: string }
   | { type: 'fig'; purchasedAt?: string | null; catalogId: string; condition: Condition; integrity: Integrity; accessoriesHave: string[]; fromSetId: string | null; details: string; note: string }
   | { type: 'part'; purchasedAt?: string | null; catalogId: string; condition: Condition; quantity: number; note: string };
+
+/** Anuncios activos de eBay (bajo demanda, no se guardan). shipping: ok = envío a México confirmado · no = sin envío · unk = no verificado. */
+export type EbayListing = { id: string; title: string; price: string; currency: string; condition: string | null; url: string; shipping: 'ok' | 'no' | 'unk'; shippingCost: string | null; shippingCurrency: string | null; image: string | null };
+export type EbayResult = { status: 'ok'; fetchedAt: string; query: string; condition: 'nuevo' | 'usado'; items: EbayListing[] };

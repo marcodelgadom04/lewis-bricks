@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { setCurrency } from '@/lib/currency';
 import { api } from './client';
-import type { AdminUser, CollectionResponse, Collector, Copy, CopyUpdate, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
+import type { EbayResult, AdminUser, CollectionResponse, Collector, Copy, CopyUpdate, Item, ItemDetail, NewCopy, Post, PublicCopy, PublicProfile, Recognition, Settings, User } from './types';
 import { useAuth } from '@/store/auth';
 
 /** Qué servicios tiene configurados el servidor (sin datos privados). Se usa para mostrar avisos legales que aplican. */
@@ -15,6 +15,9 @@ export const useFeatured = (type: string) => useQuery({ queryKey: ['featured', t
 export const useItem = (id: string | undefined) => useQuery({ queryKey: ['item', id], enabled: !!id, queryFn: () => api<ItemDetail>(`/catalog/${encodeURIComponent(id!)}`),
   // Mientras el servidor calcula la estimación de mercado (10–30 s), vuelve a consultar cada 10 s (máx. ~2 min).
   refetchInterval: (q) => (q.state.data?.market?.stale && q.state.dataUpdateCount < 12 ? 10_000 : false) });
+/** Anuncios de eBay: solo al abrir su pantalla; no se cachean entre visitas (gcTime 0) ni se reintentan solos. */
+export const useEbay = (id: string | undefined, condition: 'nuevo' | 'usado') => useQuery({ queryKey: ['ebay', id, condition], enabled: !!id, gcTime: 0, staleTime: Infinity, retry: false,
+  queryFn: () => api<EbayResult>(`/catalog/${encodeURIComponent(id!)}/ebay?condition=${condition}`) });
 /** Pide al servidor que actualice la estimación de mercado de un artículo (en segundo plano). */
 export const requestEstimate = (id: string) => api<{ status: string }>(`/catalog/${encodeURIComponent(id)}/estimate`, { method: 'POST' }).catch(() => null);
 export const useCollection = () => { const token = useAuth((s) => s.token); return useQuery({ queryKey: ['collection'], enabled: !!token, queryFn: () => api<CollectionResponse>('/collection'),

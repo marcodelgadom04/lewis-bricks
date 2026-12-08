@@ -123,6 +123,7 @@ export default function Coleccion() {
               <T v="priceLg" lines={1}>{s?.priced ? mxn(s.total) : t('copy.noResale')}</T>{s?.priced ? <T v="currency" style={{ alignSelf: 'flex-end', marginBottom: 4 }}>{s.currency}</T> : null}
               <View style={{ marginLeft: 'auto' }}><Icon name="chev" size={24} color={c.text2} /></View>
             </View>
+            {s?.priced != null && all.length ? <T v="caption">{t('col.withEstimate', { n: s.priced, total: all.length })}</T> : null}
           </Pressable>
           {all.length && f.type === 'all' ? <Segmented label={t('col.howView')} value={f.mode} onChange={(mode) => f.set({ mode, theme: null })} options={[['all', t('common.all')], ['themes', t('col.themes')]]} /> : null}
         </> : null}

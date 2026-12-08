@@ -65,8 +65,9 @@ export function Glass({ style, children, radius: r = 32, scheme }: { style?: Vie
 // ---------- Botones ----------
 export function Btn({ label, onPress, variant = 'primary', icon, loading, disabled, style, accessibilityLabel }: { label: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; icon?: IconName; loading?: boolean; disabled?: boolean; style?: ViewStyle; accessibilityLabel?: string }) {
   const { c } = useTheme();
-  const bg = variant === 'primary' ? c.selBg : variant === 'danger' ? c.error : 'transparent';
-  const fg = variant === 'primary' ? c.selFg : variant === 'danger' ? '#FFFFFF' : c.text;
+  // Botón principal en tinta (el color de siempre de la app).
+  const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.error : 'transparent';
+  const fg = variant === 'primary' ? c.onPrimary : variant === 'danger' ? '#FFFFFF' : c.text;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading}
       onPress={() => { tap(); onPress?.(); }}
