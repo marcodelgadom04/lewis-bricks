@@ -30,7 +30,7 @@ export type Settings = {
   notifications: { enabled: boolean; valueChanges: boolean; community: boolean; releases: boolean; missingReminders: boolean };
   privacy: { showInCommunity: boolean; showMinifigs: boolean; showItemState: boolean; showValuations: boolean };
 };
-export type User = { id: string; email: string; name: string; username: string; bio: string; avatarColor: string; since: string; role: 'user' | 'admin'; hasPassword: boolean; settings: Settings };
+export type User = { needsAppleGrant?: boolean; id: string; email: string; name: string; username: string; bio: string; avatarColor: string; since: string; role: 'user' | 'admin'; hasPassword: boolean; settings: Settings };
 export type AdminUser = { id: string; email: string; name: string; username: string; role: 'user' | 'admin'; status: 'active' | 'disabled'; createdAt: string; providers: string[]; copies: number };
 
 export type PublicProfile = { username: string; name: string; bio: string; avatarColor: string; since: string; counts: { sets: number; minifigs: number; posts: number } };

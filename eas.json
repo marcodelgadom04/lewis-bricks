@@ -20,6 +20,12 @@
       "ios": {
         "ascAppId": "6797383819"
       }
+    },
+    "play-internal": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
     }
   }
 }
